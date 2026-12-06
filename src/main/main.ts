@@ -10,12 +10,34 @@ import {
   powerSaveBlocker,
   protocol,
   screen,
+  shell,
 } from 'electron';
+import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { DiscardChoice, LoadedShow, LocateResult, MenuCommand, MenuState, RecoveryData, ShowState } from '../shared/types';
+import type {
+  DiscardChoice,
+  LoadedShow,
+  LocateResult,
+  MenuCommand,
+  MenuState,
+  PackageRequest,
+  RecoveryData,
+  ShowState,
+} from '../shared/types';
 import { applyMenuState, buildMenu } from './menu';
+import { planPackage, runPackage } from './packageShow';
+import {
+  checkForUpdates,
+  downloadVerified,
+  expectedSha256,
+  pickAsset,
+  sha256OfFile,
+  type ReleaseAsset,
+  type UpdateCheck,
+  type UpdateKind,
+} from './updates';
 import { loadPrefs, savePrefs, type Prefs, type ThemeSetting } from './prefs';
 import {
   AUDIO_EXTENSIONS,
@@ -189,6 +211,8 @@ function onWindowClose(event: Electron.Event): void {
     } else if (choice === 'discard') {
       allowClose = true;
       setImmediate(() => win?.close());
+    } else {
+      pendingInstaller = null; // closing was cancelled, so don't install either
     }
     return;
   }
@@ -389,9 +413,210 @@ function rebuildMenu(): void {
       setKeepAwake,
       showShortcuts,
       showAbout,
+      checkUpdates: () => void checkUpdates(),
     }),
   );
 }
+
+// net.fetch uses the system's proxy settings, like a browser would.
+const fetchFn = (url: string, init?: RequestInit) => net.fetch(url, init);
+let updateBusy = false;
+let updateAbort: AbortController | null = null;
+/** Installer to start when StagePlayer has closed (Windows). */
+let pendingInstaller: string | null = null;
+
+/** Installed (NSIS), portable .exe, or Mac .dmg: decides which release file fits this computer. */
+function updateKind(): UpdateKind {
+  if (isMac) return 'dmg';
+  return process.env.PORTABLE_EXECUTABLE_FILE ? 'portable' : 'installer';
+}
+
+function errorDetail(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function checkUpdates(): Promise<void> {
+  if (!win || updateBusy) return;
+  updateBusy = true;
+  try {
+    await checkUpdatesNow();
+  } finally {
+    updateBusy = false;
+  }
+}
+
+async function checkUpdatesNow(): Promise<void> {
+  if (!win) return;
+  const current = app.getVersion();
+  let result: UpdateCheck;
+  try {
+    result = await checkForUpdates(fetchFn, current);
+  } catch (err) {
+    if (win) {
+      await dialog.showMessageBox(win, {
+        type: 'warning',
+        title: APP_NAME,
+        message: 'Could not check for updates',
+        detail: `Check your internet connection and try again.\n\n(${errorDetail(err)})`,
+      });
+    }
+    return;
+  }
+  if (!win) return;
+  if (!result.newer) {
+    await dialog.showMessageBox(win, {
+      type: 'info',
+      title: APP_NAME,
+      message: 'You have the latest version',
+      detail: `${APP_NAME} ${current} is the newest version.`,
+    });
+    return;
+  }
+
+  const kind = updateKind();
+  const asset = pickAsset(result.assets, kind);
+  const what =
+    kind === 'installer'
+      ? 'StagePlayer downloads the installer, checks it and starts it. Your settings and recent shows are kept.'
+      : kind === 'dmg'
+        ? 'StagePlayer downloads the new version, checks it and opens it, so you can drag it to Applications.'
+        : 'StagePlayer downloads the new portable version, checks it and saves it in your Downloads folder.';
+  const buttons = asset ? [kind === 'installer' ? 'Download and Install' : 'Download', 'Release Notes', 'Later'] : ['Open Download Page', 'Later'];
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'info',
+    title: APP_NAME,
+    message: `${APP_NAME} ${result.latestVersion} is available`,
+    detail: `You have version ${current}. ${asset ? what : ''}`,
+    buttons,
+    defaultId: 0,
+    cancelId: buttons.length - 1,
+    noLink: true,
+  });
+  if (!asset) {
+    if (response === 0) void shell.openExternal(result.url);
+    return;
+  }
+  if (response === 1) void shell.openExternal(result.url);
+  if (response !== 0) return;
+
+  const file = await downloadUpdate(result, asset, kind);
+  if (file) await applyUpdate(result.latestVersion, file, kind);
+}
+
+/** Downloads and verifies the update. Returns the file, or null if cancelled or failed. */
+async function downloadUpdate(result: UpdateCheck, asset: ReleaseAsset, kind: UpdateKind): Promise<string | null> {
+  const current = app.getVersion();
+  const dir = kind === 'installer' ? path.join(app.getPath('temp'), 'StagePlayer-update') : app.getPath('downloads');
+  const target = path.join(dir, asset.name);
+  const progress = (received: number, total: number) => {
+    win?.setProgressBar(total ? received / total : 2); // 2 = indeterminate
+    win?.webContents.send('update-progress', { phase: 'progress', version: result.latestVersion, received, total });
+  };
+  updateAbort = new AbortController();
+  win?.webContents.send('update-progress', { phase: 'start', version: result.latestVersion, received: 0, total: asset.size });
+  try {
+    const expected = await expectedSha256(fetchFn, asset, result.assets, current);
+    if (!expected) throw new Error('No checksum was published for this file, so it cannot be verified. Download it from the release page instead.');
+    await fs.promises.mkdir(dir, { recursive: true });
+    // Already downloaded and still intact (e.g. "Later" last time)? Then use it.
+    if ((await sha256OfFile(target)) !== expected) {
+      await downloadVerified(fetchFn, asset, target, expected, current, progress, updateAbort.signal);
+    }
+    return target;
+  } catch (err) {
+    if (!updateAbort.signal.aborted && win) {
+      win.webContents.send('update-progress', { phase: 'done', version: result.latestVersion, received: 0, total: 0 });
+      const { response } = await dialog.showMessageBox(win, {
+        type: 'error',
+        title: APP_NAME,
+        message: 'The update could not be downloaded',
+        detail: `${errorDetail(err)}\n\nYou can download it from the release page instead.`,
+        buttons: ['Open Release Page', 'Close'],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      if (response === 0) void shell.openExternal(result.url);
+    }
+    return null;
+  } finally {
+    updateAbort = null;
+    win?.setProgressBar(-1);
+    win?.webContents.send('update-progress', { phase: 'done', version: result.latestVersion, received: 0, total: 0 });
+  }
+}
+
+async function applyUpdate(version: string, file: string, kind: UpdateKind): Promise<void> {
+  if (!win) return;
+  if (kind === 'installer') {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info',
+      title: APP_NAME,
+      message: `${APP_NAME} ${version} is ready to install`,
+      detail:
+        'StagePlayer closes and the installer starts. If Windows asks for permission, confirm to continue.\n\n' +
+        'If you choose Later, the downloaded installer is kept and used the next time you check for updates.',
+      buttons: ['Install Now', 'Later'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response !== 0) return;
+    // Started when the app has really closed (after any "save changes?" question), see will-quit.
+    pendingInstaller = file;
+    win.close();
+  } else if (kind === 'dmg') {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info',
+      title: APP_NAME,
+      message: `${APP_NAME} ${version} has been downloaded`,
+      detail:
+        'StagePlayer quits and the new version opens in Finder. Drag StagePlayer to Applications and choose Replace.\n\n' +
+        'The first time, macOS may ask you to confirm the app again (System Settings › Privacy & Security › Open Anyway).',
+      buttons: ['Quit and Open', 'Show in Finder', 'Later'],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (response === 0) {
+      await shell.openPath(file);
+      win.close();
+    } else if (response === 1) {
+      shell.showItemInFolder(file);
+    }
+  } else {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info',
+      title: APP_NAME,
+      message: `${APP_NAME} ${version} has been downloaded`,
+      detail: `Saved as ${file}\n\nClose StagePlayer and use the new file instead of the old one.`,
+      buttons: ['Show in Explorer', 'OK'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response === 0) shell.showItemInFolder(file);
+  }
+}
+
+app.on('will-quit', () => {
+  if (!pendingInstaller) return;
+  // --updated: upgrade the existing installation in place (the installer asks for elevation itself
+  // if that installation needs it); --force-run: start the new version when it is done.
+  spawn(pendingInstaller, ['--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+  pendingInstaller = null;
+});
+
+/** Excel's CSV list separator follows the language: ";" where the decimal mark is a comma. */
+function csvSeparator(): ',' | ';' {
+  try {
+    return new Intl.NumberFormat(app.getSystemLocale()).format(1.5).includes(',') ? ';' : ',';
+  } catch {
+    return ',';
+  }
+}
+
+let packageAbort: AbortController | null = null;
 
 function setTheme(theme: ThemeSetting): void {
   prefs.theme = theme;
@@ -504,6 +729,44 @@ function registerIpc(): void {
   });
 
   ipcMain.on('write-recovery', (_e, data: RecoveryData | null) => writeRecovery(data));
+
+  ipcMain.handle('choose-folder', async (_e, title: string) => {
+    if (!win) return null;
+    const result = await dialog.showOpenDialog(win, {
+      title,
+      message: title, // macOS shows this instead of the title
+      defaultPath: prefs.lastDirectory ?? undefined,
+      properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
+    });
+    return result.canceled ? null : (result.filePaths[0] ?? null);
+  });
+
+  ipcMain.handle('plan-package', (_e, request: PackageRequest) => planPackage(request));
+
+  ipcMain.handle('run-package', async (_e, request: PackageRequest) => {
+    packageAbort?.abort();
+    packageAbort = new AbortController();
+    const powerBlock = powerSaveBlocker.start('prevent-app-suspension'); // don't sleep mid-copy
+    try {
+      return await runPackage(request, {
+        appVersion: app.getVersion(),
+        csvSeparator: csvSeparator(),
+        signal: packageAbort.signal,
+        onProgress: (progress) => win?.webContents.send('package-progress', progress),
+      });
+    } finally {
+      powerSaveBlocker.stop(powerBlock);
+      packageAbort = null;
+    }
+  });
+
+  ipcMain.on('cancel-package', () => packageAbort?.abort());
+  ipcMain.on('cancel-update', () => updateAbort?.abort());
+  // "Save changes?" -> Save, but saving was cancelled: the window stays open, so don't install.
+  ipcMain.on('close-cancelled', () => {
+    pendingInstaller = null;
+  });
+  ipcMain.on('show-in-folder', (_e, filePath: string) => shell.showItemInFolder(filePath));
 
   ipcMain.on('close-window', () => {
     allowClose = true;

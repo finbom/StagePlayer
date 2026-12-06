@@ -1,7 +1,7 @@
 {
   "name": "stageplayer",
   "productName": "StagePlayer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A simple music and sound player for musical theatre rehearsals.",
   "main": "dist/main/main.js",
   "private": true,
@@ -14,7 +14,7 @@
     "build": "npm run clean && tsc -p tsconfig.main.json && tsc -p tsconfig.renderer.json && node scripts/copy-static.mjs",
     "start": "npm run build && node scripts/launch.mjs",
     "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
-    "test": "npm run build && node tests/showfile.test.cjs",
+    "test": "npm run build && node tests/showfile.test.cjs && node tests/package.test.cjs && node tests/updates.test.cjs",
     "smoke": "node tests/smoke.mjs",
     "dist:win": "npm run build && electron-builder --win --publish never",
     "dist:mac": "npm run build && electron-builder --mac --arm64 --publish never"

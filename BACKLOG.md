@@ -31,13 +31,12 @@ Roughly ordered by expected value for rehearsals within each section.
 
 ## Playlist and show file
 
-- **Package show…** — copy the show file and all its audio into one folder (or zip) to hand to
-  someone else.
+- **Export Cue Sheet…** on its own, without packaging the audio (today the cue sheet is made by
+  File › Package Show…), and a printable PDF version.
 - **Open shows by double-clicking** in Explorer / Finder (file association; needs registration
   by the installer).
 - **Select several entries at once** — to move, remove or duplicate them together.
 - **Colour tags per entry** — e.g. by act or scene.
-- **Export / print the cue sheet** (PDF or CSV) for the stage manager.
 - **Show mode lock** — prevents accidental editing during a run-through.
 - **Remember undo history across saves/opens** (today it resets when a show is opened).
 - **Search / filter** the playlist by cue or text.
@@ -50,7 +49,19 @@ Roughly ordered by expected value for rehearsals within each section.
   3. ~~Publish v0.1.0 unsigned~~ (done)
   4. ~~Apply at https://signpath.org/apply~~ (done, waiting for reply)
   5. After approval: add the SignPath signing step to `.github/workflows/build.yml`
-- **Auto-update from GitHub Releases** (electron-updater).
+- **Updates:** Help › Check for Updates… downloads, verifies (SHA256) and starts the Windows
+  installer. Still to do: once the app is signed, also verify the installer's signature before
+  starting it; on macOS a fully automatic replace needs Apple notarization (today the .dmg is
+  opened for drag-to-Applications). Optional later: check automatically at startup (would need a
+  setting and an update of the privacy statement).
+- **Faster startup** (measured 2026-11-23: installed 0.3–0.65 s, portable .exe 5.5–6 s because it
+  unpacks 357 MB on every start):
+  - Offer the portable version as a `.zip` (unzip once, start instantly) instead of a
+    self-unpacking `.exe`.
+  - Ship only the English and Swedish Electron language files (55 files / 49 MB today).
+  - Show the window immediately with the background colour instead of waiting for the first paint.
+  - Read audio lengths from the file header instead of decoding every file after a show opens
+    (keeps old laptops responsive with many MP3s).
 - **Windows on ARM build** (arm64) if anyone rehearses on such a laptop.
 - **Smaller app** — Tauri was considered; Electron was chosen for identical audio behaviour on
   Windows and macOS.

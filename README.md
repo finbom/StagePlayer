@@ -145,6 +145,45 @@ the same folder structure on a USB stick, and asks once whether to update all th
 If the app is closed unexpectedly with unsaved changes, it offers to restore them the next time it
 starts.
 
+## Packaging a show
+
+**File › Package Show…** (Ctrl+Shift+P) copies all audio files of the show into one folder, for
+example on a USB stick, to hand over or to rehearse on another computer. Your original audio files
+and your show are never changed.
+
+Options:
+
+- **Create a show file that uses the copied files.** It is saved in the same folder as the audio,
+  so the folder works on its own, on Windows and macOS.
+- **Number the files in running order.** Adds `001 `, `002 `, `003 ` … in front of each file name,
+  so the files sort in the order they are played. The names themselves are kept. A file used twice
+  in the show gets a copy for each place, and a missing file leaves a gap in the numbers.
+- **Cue sheet as Excel (.xlsx)** and/or **as CSV**. Columns: #, Cue, File, Cue text, Comment,
+  Length, Volume. The Excel file prints in landscape with the headings on every page. The CSV is
+  made to open correctly in Excel with å, ä and ö, also with Swedish settings.
+
+Missing audio files are skipped (and listed). If files with the same names are already in the
+folder, the dialog says so before anything is replaced.
+
+## Updates
+
+**Help › Check for Updates…** (macOS: **StagePlayer › Check for Updates…**) asks GitHub whether a
+newer version has been released. If there is one, StagePlayer can download it for you. The download
+is checked against the SHA256 checksum published with the release before it is used; a file that
+does not match is deleted.
+
+- **Windows (installed):** choose **Download and Install**, then **Install Now**. StagePlayer closes
+  (asking to save first if needed) and the installer updates the existing installation and starts
+  the new version. Settings and recent shows are kept. If the installation needs administrator
+  rights, Windows asks for permission. **Later** keeps the downloaded installer for next time.
+- **Windows (portable):** the new portable `.exe` is saved in your **Downloads** folder. Use it
+  instead of the old one.
+- **macOS:** the new `.dmg` is saved in **Downloads** and opened. Drag StagePlayer to
+  **Applications** and choose **Replace**. macOS may ask you to confirm the app again the first time
+  (see [macOS](#macos)).
+
+**Release Notes** opens the release page on GitHub instead.
+
 ## Development
 
 Requires Node.js 22 or newer.
@@ -194,8 +233,9 @@ Contributions from anyone else (pull requests) are reviewed by a committer befor
 This program will not transfer any information to other networked systems unless specifically
 requested by the user or the person installing or operating it.
 
-StagePlayer makes no network connections. Shows, settings and recently used files are stored
-only on your own computer.
+StagePlayer works offline. Its only network connection is **Check for Updates**, and only when you
+choose it: it then asks GitHub (`api.github.com`) for the latest release and, if you choose to,
+downloads the new version from GitHub. No information about you or your shows is sent. Shows, settings and recently used files are stored only on your own computer.
 
 ## License
 

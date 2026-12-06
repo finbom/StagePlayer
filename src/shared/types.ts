@@ -47,8 +47,67 @@ export interface LocateResult {
   relinked: Record<string, string>;
 }
 
+export interface PackageOptions {
+  /** Write a .stageshow in the destination that points to the copied files. */
+  createShow: boolean;
+  /** Prefix copied files with their position in the playlist: "001 ", "002 ", … */
+  numberFiles: boolean;
+  cueSheetXlsx: boolean;
+  cueSheetCsv: boolean;
+}
+
+export interface PackageRequest {
+  state: ShowState;
+  /** Used for the new show file and cue sheet names. */
+  showName: string;
+  destination: string;
+  options: PackageOptions;
+  /** Known lengths in seconds by audio path, for the cue sheet. */
+  durations: Record<string, number>;
+}
+
+export interface PackagePlan {
+  fileCount: number;
+  totalBytes: number;
+  /** File names of entries whose audio file cannot be found (they are skipped). */
+  missing: string[];
+  /** Files in the destination that would be replaced. */
+  existing: string[];
+  /** The first few new audio file names, as a preview. */
+  examples: string[];
+  /** Show file and cue sheet names that will be created. */
+  outputs: string[];
+}
+
+export interface PackageProgress {
+  copiedBytes: number;
+  totalBytes: number;
+  fileIndex: number;
+  fileCount: number;
+  currentName: string;
+}
+
+export interface PackageResult {
+  status: 'done' | 'cancelled' | 'failed';
+  error?: string;
+  destination: string;
+  showPath: string | null;
+  /** Show file and cue sheets that were written. */
+  outputs: string[];
+  copied: number;
+  skipped: number;
+}
+
+export interface UpdateProgress {
+  phase: 'start' | 'progress' | 'done';
+  version: string;
+  received: number;
+  total: number;
+}
+
 export interface MenuState {
   settings: ShowSettings;
+  hasEntries: boolean;
   canUndo: boolean;
   canRedo: boolean;
   hasSelection: boolean;
@@ -65,6 +124,7 @@ export type MenuCommand =
         | 'saveAs'
         | 'saveAndClose'
         | 'import'
+        | 'package'
         | 'undo'
         | 'redo'
         | 'edit'
@@ -111,4 +171,14 @@ export interface StagePlayerApi {
   updateMenuState(state: MenuState): void;
   writeRecovery(data: RecoveryData | null): void;
   closeWindow(): void;
+  chooseFolder(title: string): Promise<string | null>;
+  planPackage(request: PackageRequest): Promise<PackagePlan>;
+  runPackage(request: PackageRequest): Promise<PackageResult>;
+  cancelPackage(): void;
+  onPackageProgress(callback: (progress: PackageProgress) => void): void;
+  showInFolder(filePath: string): void;
+  onUpdateProgress(callback: (progress: UpdateProgress) => void): void;
+  cancelUpdate(): void;
+  /** Tells the main process that closing was cancelled (e.g. the save dialog was cancelled). */
+  closeCancelled(): void;
 }

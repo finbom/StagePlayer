@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import type { MenuCommand, StagePlayerApi } from '../shared/types';
+import type { MenuCommand, PackageProgress, StagePlayerApi, UpdateProgress } from '../shared/types';
 
 // The only bridge between the UI and the operating system. Keep it small and explicit.
 const api: StagePlayerApi = {
@@ -22,6 +22,19 @@ const api: StagePlayerApi = {
   updateMenuState: (state) => ipcRenderer.send('update-menu-state', state),
   writeRecovery: (data) => ipcRenderer.send('write-recovery', data),
   closeWindow: () => ipcRenderer.send('close-window'),
+  chooseFolder: (title) => ipcRenderer.invoke('choose-folder', title),
+  planPackage: (request) => ipcRenderer.invoke('plan-package', request),
+  runPackage: (request) => ipcRenderer.invoke('run-package', request),
+  cancelPackage: () => ipcRenderer.send('cancel-package'),
+  onPackageProgress: (callback) => {
+    ipcRenderer.on('package-progress', (_event, progress: PackageProgress) => callback(progress));
+  },
+  showInFolder: (filePath) => ipcRenderer.send('show-in-folder', filePath),
+  onUpdateProgress: (callback) => {
+    ipcRenderer.on('update-progress', (_event, progress: UpdateProgress) => callback(progress));
+  },
+  cancelUpdate: () => ipcRenderer.send('cancel-update'),
+  closeCancelled: () => ipcRenderer.send('close-cancelled'),
 };
 
 contextBridge.exposeInMainWorld('stagePlayer', api);

@@ -1,7 +1,8 @@
 import type { Entry, LoadedShow, MenuCommand, MenuState, ShowSettings, ShowState } from '../shared/types.js';
 import { api } from './api.js';
 import { AudioLibrary, Player } from './audio.js';
-import { $, dbToGain, debounce, fileName, formatClock, formatDb, formatDuration, isTextField } from './util.js';
+import { createPackageDialog } from './packageDialog.js';
+import { $, dbToGain, debounce, fileName, formatBytes, formatClock, formatDb, formatDuration, isTextField } from './util.js';
 
 const isMac = api.platform === 'darwin';
 const DEFAULT_SETTINGS: ShowSettings = { autoAdvanceOnStop: true, autoAdvanceOnEnd: true, stopFadeSeconds: 0 };
@@ -40,6 +41,7 @@ const selectedIndex = () => entries.findIndex((e) => e.id === selectedId);
 const selectedEntry = () => entries.find((e) => e.id === selectedId) ?? null;
 const entryById = (id: string | null) => (id ? (entries.find((e) => e.id === id) ?? null) : null);
 const currentState = (): ShowState => ({ settings, entries, selectedIndex: selectedIndex() });
+const showName = () => (filePath ? fileName(filePath).replace(/\.[^.]+$/, '') : 'Untitled');
 
 // ---------------------------------------------------------------------------
 // Elements
@@ -300,6 +302,7 @@ function syncShell(): void {
   const i = selectedIndex();
   const menu: MenuState = {
     settings,
+    hasEntries: entries.length > 0,
     canUndo: undoStack.length > 0 || snapshot() !== lastCommitted,
     canRedo: redoStack.length > 0,
     hasSelection: i >= 0,
@@ -708,8 +711,12 @@ function handleMenuCommand(command: MenuCommand): void {
     case 'saveAndClose':
       return void save(false).then((ok) => {
         if (ok) api.closeWindow();
+        else api.closeCancelled();
       });
     case 'import': return void importViaDialog();
+    case 'package':
+      if (entries.length) packageDialog.open();
+      return;
     case 'undo':
       if (isTextField(document.activeElement)) document.execCommand('undo');
       else undo();
@@ -736,6 +743,7 @@ function handleMenuCommand(command: MenuCommand): void {
 }
 
 function handleKeyDown(e: KeyboardEvent): void {
+  if (anyDialogOpen()) return; // dialogs handle their own keys (Esc closes or cancels them)
   const target = e.target as Element | null;
   if (isTextField(target)) {
     if (e.key === 'Escape') {
@@ -806,6 +814,55 @@ function bindDetailField(input: HTMLInputElement | HTMLTextAreaElement, key: 'cu
   });
 }
 
+const packageDialog = createPackageDialog({
+  isMac,
+  requestBase: () => ({
+    state: currentState(),
+    showName: showName(),
+    durations: Object.fromEntries(
+      entries.flatMap((e) => {
+        const d = library.durations.get(e.path);
+        return d === undefined ? [] : [[e.path, d]];
+      }),
+    ),
+  }),
+  openShow: (path) => void openShow(path),
+});
+
+const anyDialogOpen = () => document.querySelector('dialog[open]') !== null;
+
+/** Shows download progress while Check for Updates downloads a new version. */
+function bindUpdateDialog(): void {
+  const dialog = $<HTMLDialogElement>('#upd-dialog');
+  const title = $('#upd-title');
+  const bar = $<HTMLProgressElement>('#upd-progress');
+  const text = $('#upd-text');
+  api.onUpdateProgress((p) => {
+    if (p.phase === 'done') {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (p.phase === 'start') {
+      title.textContent = `Downloading StagePlayer ${p.version}`;
+      bar.value = 0;
+      text.textContent = 'Starting…';
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    bar.value = p.total ? p.received / p.total : 0;
+    text.textContent = `${formatBytes(p.received)} of ${formatBytes(p.total)}`;
+  });
+  const cancel = () => {
+    text.textContent = 'Cancelling…';
+    api.cancelUpdate();
+  };
+  $('#upd-cancel').addEventListener('click', cancel);
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault(); // closes when the main process confirms
+    cancel();
+  });
+}
+
 let dragEntryId: string | null = null;
 
 function dropIndex(e: DragEvent): number {
@@ -847,7 +904,7 @@ function bindEvents(): void {
   window.addEventListener('keydown', handleKeyDown, true);
   // Stop Space from also "clicking" a focused button.
   window.addEventListener('keyup', (e) => {
-    if (e.key === ' ' && !isTextField(e.target as Element)) e.preventDefault();
+    if (e.key === ' ' && !anyDialogOpen() && !isTextField(e.target as Element)) e.preventDefault();
   }, true);
   window.addEventListener('focus', () => void recheckMissing());
 
@@ -988,6 +1045,7 @@ function adaptToPlatform(): void {
 async function init(): Promise<void> {
   adaptToPlatform();
   bindEvents();
+  bindUpdateDialog();
   applyLoaded((await api.getStartupShow()) ?? emptyShow());
   requestAnimationFrame(frame);
   rowsEl.focus();

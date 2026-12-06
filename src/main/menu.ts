@@ -17,6 +17,7 @@ export interface MenuContext {
   setKeepAwake(on: boolean): void;
   showShortcuts(): void;
   showAbout(): void;
+  checkUpdates(): void;
 }
 
 /** Windows menus use "&" for keyboard mnemonics; macOS menus have none. */
@@ -58,6 +59,7 @@ export function buildMenu(ctx: MenuContext): Menu {
           label: app.name,
           submenu: [
             { role: 'about' },
+            { label: 'Check for Updates…', click: ctx.checkUpdates },
             { type: 'separator' },
             { role: 'services' },
             { type: 'separator' },
@@ -84,6 +86,13 @@ export function buildMenu(ctx: MenuContext): Menu {
         { label: label('Save &As…'), accelerator: 'CmdOrCtrl+Shift+S', click: () => send({ type: 'saveAs' }) },
         { type: 'separator' },
         { label: label('&Import Audio Files…'), accelerator: 'CmdOrCtrl+I', click: () => send({ type: 'import' }) },
+        {
+          id: 'package',
+          label: label('&Package Show…'),
+          accelerator: 'CmdOrCtrl+Shift+P',
+          enabled: can('hasEntries'),
+          click: () => send({ type: 'package' }),
+        },
         { type: 'separator' },
         isMac ? { role: 'close' } : { label: 'E&xit', role: 'quit' },
       ],
@@ -195,7 +204,11 @@ export function buildMenu(ctx: MenuContext): Menu {
         { label: label('&Keyboard Shortcuts'), accelerator: isMac ? 'Cmd+/' : 'F1', click: ctx.showShortcuts },
         ...(isMac
           ? []
-          : ([{ type: 'separator' }, { label: '&About StagePlayer', click: ctx.showAbout }] as MenuItemConstructorOptions[])),
+          : ([
+              { label: '&Check for Updates…', click: ctx.checkUpdates },
+              { type: 'separator' },
+              { label: '&About StagePlayer', click: ctx.showAbout },
+            ] as MenuItemConstructorOptions[])),
       ],
     },
   ];
@@ -210,6 +223,7 @@ export function applyMenuState(menu: Menu | null, state: MenuState): void {
     const item = menu.getMenuItemById(id);
     if (item) Object.assign(item, props);
   };
+  set('package', { enabled: state.hasEntries });
   set('undo', { enabled: state.canUndo });
   set('redo', { enabled: state.canRedo });
   set('edit', { enabled: state.hasSelection });

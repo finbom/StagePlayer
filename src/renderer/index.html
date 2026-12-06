@@ -144,6 +144,63 @@
       <span id="status-fade" title="Change in Playback › Stop Fade Time"></span>
     </footer>
 
+    <!-- File › Package Show… -->
+    <dialog id="pkg-dialog" class="modal" aria-labelledby="pkg-title">
+      <h2 id="pkg-title">Package Show</h2>
+
+      <div id="pkg-setup" class="modal-body">
+        <p class="modal-intro">
+          Copies all audio files of the show into one folder. Your original audio files and your show are not changed.
+        </p>
+        <div class="field">
+          <label>Destination folder</label>
+          <div class="dest-row">
+            <div id="pkg-dest" class="dest-path">No folder chosen</div>
+            <button type="button" id="pkg-choose" class="btn">Choose…</button>
+          </div>
+        </div>
+        <div class="options">
+          <label class="check"><input type="checkbox" id="pkg-show" /> Create a show file that uses the copied files</label>
+          <label class="check"><input type="checkbox" id="pkg-number" /> Number the files in running order: 001, 002, 003 …</label>
+          <label class="check"><input type="checkbox" id="pkg-xlsx" /> Cue sheet as Excel (.xlsx)</label>
+          <label class="check"><input type="checkbox" id="pkg-csv" /> Cue sheet as CSV</label>
+        </div>
+        <div id="pkg-summary" class="pkg-summary"></div>
+        <div id="pkg-warning" class="pkg-warning" hidden></div>
+      </div>
+
+      <div id="pkg-running" class="modal-body" hidden>
+        <progress id="pkg-progress" max="1" value="0"></progress>
+        <div id="pkg-progress-text" class="pkg-progress-text"></div>
+      </div>
+
+      <div id="pkg-result" class="modal-body" hidden>
+        <p id="pkg-result-text"></p>
+        <ul id="pkg-result-list" class="pkg-result-list"></ul>
+      </div>
+
+      <div class="modal-buttons">
+        <button type="button" id="pkg-reveal" class="btn" hidden>Show in Explorer</button>
+        <button type="button" id="pkg-open" class="btn" hidden>Open Packaged Show</button>
+        <span class="spacer"></span>
+        <button type="button" id="pkg-cancel" class="btn">Cancel</button>
+        <button type="button" id="pkg-start" class="btn primary" disabled>Package</button>
+      </div>
+    </dialog>
+
+    <!-- Help › Check for Updates… → downloading -->
+    <dialog id="upd-dialog" class="modal" aria-labelledby="upd-title">
+      <h2 id="upd-title">Downloading update</h2>
+      <div class="modal-body">
+        <progress id="upd-progress" max="1" value="0"></progress>
+        <div id="upd-text" class="pkg-progress-text"></div>
+      </div>
+      <div class="modal-buttons">
+        <span class="spacer"></span>
+        <button type="button" id="upd-cancel" class="btn">Cancel</button>
+      </div>
+    </dialog>
+
     <div id="toasts" class="toasts" aria-live="polite"></div>
   </body>
 </html>
