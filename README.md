@@ -5,7 +5,7 @@
 
 <p align="center">
   <b>A simple music and sound player for musical theatre rehearsals.</b><br>
-  Windows&nbsp;·&nbsp;macOS (Apple Silicon)&nbsp;·&nbsp;
+  Windows&nbsp;Â·&nbsp;macOS (Apple Silicon)&nbsp;Â·&nbsp;
   <a href="https://github.com/finbom/StagePlayer/releases/latest">Download</a>
 </p>
 
@@ -16,9 +16,9 @@ the **Space** bar.
 
 | Platform | Supported | Download |
 | --- | --- | --- |
-| **Windows** 10 and 11 (64-bit) | ✅ | Installer or portable `.exe` |
-| **macOS** on Apple Silicon (M1 or newer) | ✅ | `.dmg` |
-| macOS on Intel | ❌ | — |
+| **Windows** 10 and 11 (64-bit) | âœ… | Installer or portable `.exe` |
+| **macOS** on Apple Silicon (M1 or newer) | âœ… | `.dmg` |
+| macOS on Intel | âŒ | â€” |
 
 The same show file works on both Windows and macOS. Copy the show folder between computers and
 carry on rehearsing.
@@ -35,12 +35,13 @@ carry on rehearsing.
 - **Big Play/Pause, Stop and Next buttons**, and the whole show runs from the keyboard:
   **Space** plays the next cue, **Esc** stops.
 - **Auto-advance:** when a cue ends or is stopped, the next one is selected and ready.
-- **A cue, a cue text and a comment for every entry**, e.g. *Q12 · "After Anna: Who could that
-  be?" p. 9 · Fade under dialogue*.
-- **Big elapsed and remaining time**, and a progress bar you can click or drag; ← / → jump 5 s.
+- **A cue, a cue text and a comment for every entry**, e.g. *Q12 Â· "After Anna: Who could that
+  be?" p. 9 Â· Fade under dialogue*.
+- **Big elapsed and remaining time**, and a progress bar you can click or drag; â† / â†’ jump 5 s.
 - **Per-cue volume**, and an optional fade-out when stopping.
 - **Drag and drop** MP3 and WAV files or whole folders from Explorer or Finder; reorder by dragging.
-- **Show files that travel:** relative paths, Windows ↔ macOS, missing files found automatically or
+- **Your own columns:** choose which columns to show, drag to move them and to change their width.
+- **Show files that travel:** relative paths, Windows â†” macOS, missing files found automatically or
   relinked all at once.
 - **Package Show:** copy all audio into one folder, numbered in running order, with a cue sheet in
   Excel or CSV.
@@ -85,7 +86,7 @@ by a developer registered with Apple), so macOS asks you to confirm it once.
 1. Open `StagePlayer-x.y.z-macOS-AppleSilicon.dmg` and drag **StagePlayer** to **Applications**.
 2. Open **StagePlayer** from Applications. macOS says **"StagePlayer" Not Opened** (Apple could not
    verify it). Click **Done**. Do *not* click Move to Trash.
-3. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to the message
+3. Open **System Settings â†’ Privacy & Security** and scroll down to **Security**. Next to the message
    about StagePlayer, click **Open Anyway**, then confirm with your password or Touch ID.
 4. StagePlayer starts. From now on it opens normally.
 
@@ -104,13 +105,13 @@ download matches, the file is exactly the one that GitHub Actions built from thi
 Windows (PowerShell):
 
 ```powershell
-Get-FileHash "$env:USERPROFILE\Downloads\StagePlayer-0.3.1-Windows-Installer.exe" -Algorithm SHA256
+Get-FileHash "$env:USERPROFILE\Downloads\StagePlayer-0.4.0-Windows-Installer.exe" -Algorithm SHA256
 ```
 
 macOS (Terminal):
 
 ```sh
-shasum -a 256 ~/Downloads/StagePlayer-0.3.1-macOS-AppleSilicon.dmg
+shasum -a 256 ~/Downloads/StagePlayer-0.4.0-macOS-AppleSilicon.dmg
 ```
 
 Compare the result with the line for that file in `SHA256SUMS.txt` (upper or lower case does not
@@ -121,18 +122,18 @@ matter).
 | Key | Action |
 | --- | --- |
 | **Space** | Play the selected entry. If it is already playing: pause. Paused: resume. |
-| **Esc** | Stop. Cuts immediately by default; a fade-out can be chosen in Playback › Stop Fade Time. During a fade, press again to silence everything immediately (also **Shift+Esc**). |
-| **↓ / ↑** | Select the next / previous entry (the **Next** button does the same as ↓). |
-| **← / →** | Back / forward 5 seconds. With nothing playing, this cues the selected entry at that point. |
+| **Esc** | Stop. Cuts immediately by default; a fade-out can be chosen in Playback â€º Stop Fade Time. During a fade, press again to silence everything immediately (also **Shift+Esc**). |
+| **â†“ / â†‘** | Select the next / previous entry (the **Next** button does the same as â†“). |
+| **â† / â†’** | Back / forward 5 seconds. With nothing playing, this cues the selected entry at that point. |
 | **F2** or **Enter** (Mac: **Return**) | Edit the cue and comment of the selected entry. **Esc** leaves the text field. |
 
-On a Mac, use **⌘** wherever this README says **Ctrl**, and **⌫** to remove an entry.
-**Help › Keyboard Shortcuts** lists every shortcut for your system.
+On a Mac, use **âŒ˜** wherever this README says **Ctrl**, and **âŒ«** to remove an entry.
+**Help â€º Keyboard Shortcuts** lists every shortcut for your system.
 
 With the two default options in the **Playback** menu:
 
-- **Auto-Advance on Entry End** — when an entry plays to the end, the next one is selected.
-- **Auto-Advance on Stop** — when you stop an entry, the next one is selected.
+- **Auto-Advance on Entry End** â€” when an entry plays to the end, the next one is selected.
+- **Auto-Advance on Stop** â€” when you stop an entry, the next one is selected.
 
 So a whole show runs with just Space (and Esc to cut a track early). If you have already selected
 another entry yourself, StagePlayer leaves your selection alone.
@@ -143,10 +144,15 @@ Starting a new entry while another is playing stops the old one, using the same 
 ## Building the playlist
 
 - Drag MP3/WAV files or whole folders from Explorer or Finder onto the window. A blue line shows where they will
-  be inserted. Use **File › Import Audio Files…** (Ctrl+I) as an alternative.
-- Reorder by dragging rows, with **Move Up / Move Down** on the toolbar, or with **Ctrl+↑ / Ctrl+↓**.
+  be inserted. Use **File â€º Import Audio Filesâ€¦** (Ctrl+I) as an alternative.
+- Reorder by dragging rows, with **Move Up / Move Down** on the toolbar, or with **Ctrl+â†‘ / Ctrl+â†“**.
 - Each entry has a **Cue** (e.g. Q12), **Cue text** (when to play it, e.g. a line from the script), a
   free **Comment** and a **Volume** adjustment.
+- **Columns:** right-click the column headings (or use **View â€º Columns**) to show or hide columns:
+  #, Cue, File, Cue text, Comment, Length, Volume and Folder. Drag a heading to move the column, and
+  drag the edge between two headings to change the width (double-click the edge to reset it).
+  **Reset Columns** restores the default layout. The layout is remembered for all shows. Clicking a
+  heading never sorts the list, so the running order stays as you made it.
 - **Undo / Redo** with Ctrl+Z / Ctrl+Y.
 
 ## Show files
@@ -157,12 +163,12 @@ settings, and the selected entry.
 
 Audio files are stored **relative to the show file**. Keep the audio in the same folder as the show
 (or a subfolder) and you can copy the whole folder to another computer, also **between Windows and
-macOS**. File names with å, ä, ö and other accented letters work on both.
+macOS**. File names with Ã¥, Ã¤, Ã¶ and other accented letters work on both.
 
 When a show is opened and a file is not where it used to be, StagePlayer looks for a file with the
 same name in the show's folder and its subfolders.
 
-If a file still can't be found, its entry turns red. Select it and click **Locate File…**.
+If a file still can't be found, its entry turns red. Select it and click **Locate Fileâ€¦**.
 StagePlayer then works out where the other missing files have most likely moved, for example to
 the same folder structure on a USB stick, and asks once whether to update all those links too.
 
@@ -171,7 +177,7 @@ starts.
 
 ## Packaging a show
 
-**File › Package Show…** (Ctrl+Shift+P) copies all audio files of the show into one folder, for
+**File â€º Package Showâ€¦** (Ctrl+Shift+P) copies all audio files of the show into one folder, for
 example on a USB stick, to hand over or to rehearse on another computer. Your original audio files
 and your show are never changed.
 
@@ -181,19 +187,19 @@ Options:
 
 - **Create a show file that uses the copied files.** It is saved in the same folder as the audio,
   so the folder works on its own, on Windows and macOS.
-- **Number the files in running order.** Adds `001 `, `002 `, `003 ` … in front of each file name,
+- **Number the files in running order.** Adds `001 `, `002 `, `003 ` â€¦ in front of each file name,
   so the files sort in the order they are played. The names themselves are kept. A file used twice
   in the show gets a copy for each place, and a missing file leaves a gap in the numbers.
 - **Cue sheet as Excel (.xlsx)** and/or **as CSV**. Columns: #, Cue, File, Cue text, Comment,
   Length, Volume. The Excel file prints in landscape with the headings on every page. The CSV is
-  made to open correctly in Excel with å, ä and ö, also with Swedish settings.
+  made to open correctly in Excel with Ã¥, Ã¤ and Ã¶, also with Swedish settings.
 
 Missing audio files are skipped (and listed). If files with the same names are already in the
 folder, the dialog says so before anything is replaced.
 
 ## Updates
 
-**Help › Check for Updates…** (macOS: **StagePlayer › Check for Updates…**) asks GitHub whether a
+**Help â€º Check for Updatesâ€¦** (macOS: **StagePlayer â€º Check for Updatesâ€¦**) asks GitHub whether a
 newer version has been released. If there is one, StagePlayer can download it for you. The download
 is checked against the SHA256 checksum published with the release before it is used; a file that
 does not match is deleted.

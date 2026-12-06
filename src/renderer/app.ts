@@ -1,6 +1,7 @@
 import type { Entry, LoadedShow, MenuCommand, MenuState, ShowSettings, ShowState } from '../shared/types.js';
 import { api } from './api.js';
 import { AudioLibrary, Player } from './audio.js';
+import { COLUMNS, createColumns, type ColumnId } from './columns.js';
 import { createPackageDialog } from './packageDialog.js';
 import { $, dbToGain, debounce, fileName, formatBytes, formatClock, formatDb, formatDuration, isTextField } from './util.js';
 
@@ -63,6 +64,7 @@ const timeTotal = $('#time-total');
 const timeRemaining = $('#time-remaining');
 
 const playlistEl = $('#playlist');
+const tableEl = $('#table');
 const rowsEl = $('#rows');
 const emptyEl = $('#empty');
 const dropIndicator = $('#drop-indicator');
@@ -79,6 +81,8 @@ const dPath = $('#detail-path');
 const dLength = $('#detail-length');
 const dStatus = $('#detail-status');
 const dLocate = $<HTMLButtonElement>('#detail-locate');
+
+const columns = createColumns(tableEl, $('#list-header'), () => refresh(), api.saveColumnLayout, api.popupColumnsMenu);
 
 const statusCount = $('#status-count');
 const statusFile = $('#status-file');
@@ -138,7 +142,43 @@ function cell(className: string, text: string): HTMLDivElement {
   return div;
 }
 
+const folderOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'))) || p;
+
+function columnCell(id: ColumnId, entry: Entry, index: number, visible: ColumnId[]): HTMLDivElement {
+  const className = COLUMNS[id].className;
+  switch (id) {
+    case 'num':
+      return cell(className, String(index + 1));
+    case 'cue':
+      return cell(className, entry.cueNumber);
+    case 'file': {
+      const div = cell(className, fileName(entry.path));
+      // Show a changed volume next to the name, unless the Volume column is shown.
+      if (entry.volumeDb !== 0 && !visible.includes('volume')) {
+        const vol = document.createElement('span');
+        vol.className = 'vol';
+        vol.textContent = formatDb(entry.volumeDb);
+        div.append(vol);
+      }
+      return div;
+    }
+    case 'cueText':
+      return cell(className, entry.cueText);
+    case 'comment':
+      return cell(className, entry.comment);
+    case 'length': {
+      const duration = library.durations.get(entry.path);
+      return cell(className, duration !== undefined ? formatDuration(duration) : '');
+    }
+    case 'volume':
+      return cell(className, entry.volumeDb === 0 ? '' : formatDb(entry.volumeDb));
+    case 'folder':
+      return cell(className, folderOf(entry.path));
+  }
+}
+
 function renderList(): void {
+  const visibleColumns = columns.visible();
   const fragment = document.createDocumentFragment();
   entries.forEach((entry, i) => {
     const status = rowStatus(entry);
@@ -152,23 +192,7 @@ function renderList(): void {
     row.setAttribute('aria-selected', String(entry.id === selectedId));
     row.title = entry.path;
 
-    const fileCell = cell('c-file', fileName(entry.path));
-    if (entry.volumeDb !== 0) {
-      const vol = document.createElement('span');
-      vol.className = 'vol';
-      vol.textContent = formatDb(entry.volumeDb);
-      fileCell.append(vol);
-    }
-    const duration = library.durations.get(entry.path);
-    row.append(
-      cell('c-status', STATUS_ICON[status]),
-      cell('c-num', String(i + 1)),
-      cell('c-cue', entry.cueNumber),
-      fileCell,
-      cell('c-cuetext', entry.cueText),
-      cell('c-comment', entry.comment),
-      cell('c-len', duration !== undefined ? formatDuration(duration) : ''),
-    );
+    row.append(cell('c-status', STATUS_ICON[status]), ...visibleColumns.map((id) => columnCell(id, entry, i, visibleColumns)));
     fragment.append(row);
   });
   rowsEl.replaceChildren(fragment);
@@ -302,6 +326,7 @@ function syncShell(): void {
   const i = selectedIndex();
   const menu: MenuState = {
     settings,
+    columns: columns.menuList(),
     hasEntries: entries.length > 0,
     canUndo: undoStack.length > 0 || snapshot() !== lastCommitted,
     canRedo: redoStack.length > 0,
@@ -739,6 +764,8 @@ function handleMenuCommand(command: MenuCommand): void {
     case 'setAutoAdvanceOnStop': return updateSettings({ autoAdvanceOnStop: command.value });
     case 'setAutoAdvanceOnEnd': return updateSettings({ autoAdvanceOnEnd: command.value });
     case 'setStopFade': return updateSettings({ stopFadeSeconds: command.value });
+    case 'toggleColumn': return columns.toggle(command.column);
+    case 'resetColumns': return columns.reset();
   }
 }
 
@@ -866,7 +893,7 @@ function bindUpdateDialog(): void {
 let dragEntryId: string | null = null;
 
 function dropIndex(e: DragEvent): number {
-  const listRect = rowsEl.getBoundingClientRect();
+  const listRect = tableEl.getBoundingClientRect(); // header included: dropping there inserts at the top
   if (e.clientY < listRect.top || e.clientY > listRect.bottom || e.clientX < listRect.left || e.clientX > listRect.right) {
     return entries.length; // dropped elsewhere in the window: add at the end
   }
@@ -881,8 +908,8 @@ function dropIndex(e: DragEvent): number {
 function showDropIndicator(index: number): void {
   const rows = Array.from(rowsEl.children);
   const base = playlistEl.getBoundingClientRect();
-  const listRect = rowsEl.getBoundingClientRect();
-  let y = listRect.top + 2;
+  const listRect = tableEl.getBoundingClientRect();
+  let y = rowsEl.getBoundingClientRect().top + 2;
   if (rows.length) y = index < rows.length ? rows[index]!.getBoundingClientRect().top : rows[rows.length - 1]!.getBoundingClientRect().bottom;
   y = Math.max(listRect.top + 1, Math.min(listRect.bottom - 2, y));
   dropIndicator.style.top = `${y - base.top - 1}px`;
@@ -1044,6 +1071,7 @@ function adaptToPlatform(): void {
 
 async function init(): Promise<void> {
   adaptToPlatform();
+  columns.load(await api.getColumnLayout());
   bindEvents();
   bindUpdateDialog();
   applyLoaded((await api.getStartupShow()) ?? emptyShow());

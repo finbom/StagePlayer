@@ -17,6 +17,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type {
+  ColumnLayout,
   DiscardChoice,
   LoadedShow,
   LocateResult,
@@ -26,7 +27,7 @@ import type {
   RecoveryData,
   ShowState,
 } from '../shared/types';
-import { applyMenuState, buildMenu } from './menu';
+import { applyMenuState, buildMenu, columnItems, menuHasColumns } from './menu';
 import { planPackage, runPackage } from './packageShow';
 import {
   checkForUpdates,
@@ -725,7 +726,17 @@ function registerIpc(): void {
 
   ipcMain.on('update-menu-state', (_e, state: MenuState) => {
     menuState = state;
-    applyMenuState(Menu.getApplicationMenu(), state);
+    if (menuHasColumns(Menu.getApplicationMenu(), state)) applyMenuState(Menu.getApplicationMenu(), state);
+    else rebuildMenu(); // first time: create View › Columns from the renderer's column list
+  });
+
+  ipcMain.handle('get-column-layout', () => prefs.columns);
+  ipcMain.on('save-column-layout', (_e, layout: ColumnLayout) => {
+    prefs.columns = layout;
+    savePrefs(prefs);
+  });
+  ipcMain.on('popup-columns-menu', () => {
+    if (win) Menu.buildFromTemplate(columnItems(menuState, send, false)).popup({ window: win });
   });
 
   ipcMain.on('write-recovery', (_e, data: RecoveryData | null) => writeRecovery(data));

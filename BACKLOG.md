@@ -49,6 +49,8 @@ Roughly ordered by expected value for rehearsals within each section.
   3. ~~Publish v0.1.0 unsigned~~ (done)
   4. ~~Apply at https://signpath.org/apply~~ (done, waiting for reply)
   5. After approval: add the SignPath signing step to `.github/workflows/build.yml`
+- **Remove the old-name installer copy** (`StagePlayer-Setup-<version>.exe`) from releases once
+  nobody uses 0.3.0 any more (step in `.github/workflows/build.yml`).
 - **Updates:** Help › Check for Updates… downloads, verifies (SHA256) and starts the Windows
   installer. Still to do: once the app is signed, also verify the installer's signature before
   starting it; on macOS a fully automatic replace needs Apple notarization (today the .dmg is

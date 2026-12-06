@@ -105,8 +105,17 @@ export interface UpdateProgress {
   total: number;
 }
 
+/** Playlist columns: order, hidden ones and widths in pixels. Saved in the app settings. */
+export interface ColumnLayout {
+  order: string[];
+  hidden: string[];
+  widths: Record<string, number>;
+}
+
 export interface MenuState {
   settings: ShowSettings;
+  /** The playlist columns, for View › Columns and the header's right-click menu. */
+  columns: { id: string; title: string; visible: boolean }[];
   hasEntries: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -140,6 +149,8 @@ export type MenuCommand =
         | 'seekForward';
     }
   | { type: 'openRecent'; path: string }
+  | { type: 'toggleColumn'; column: string }
+  | { type: 'resetColumns' }
   | { type: 'setAutoAdvanceOnStop' | 'setAutoAdvanceOnEnd'; value: boolean }
   | { type: 'setStopFade'; value: number };
 
@@ -181,4 +192,8 @@ export interface StagePlayerApi {
   cancelUpdate(): void;
   /** Tells the main process that closing was cancelled (e.g. the save dialog was cancelled). */
   closeCancelled(): void;
+  getColumnLayout(): Promise<ColumnLayout | null>;
+  saveColumnLayout(layout: ColumnLayout): void;
+  /** Shows the column list as a context menu (right-click on the playlist header). */
+  popupColumnsMenu(): void;
 }

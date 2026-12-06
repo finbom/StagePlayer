@@ -30,10 +30,28 @@ const label = (text: string) => (isMac ? text.replace(/&(?!&)/g, '') : text);
  */
 const shown = (accelerator: string) => ({ accelerator, registerAccelerator: false });
 
+/** Checkbox per playlist column, plus Reset. Used in View › Columns and the header's context menu. */
+export function columnItems(state: MenuState | null, send: (command: MenuCommand) => void, withIds: boolean): MenuItemConstructorOptions[] {
+  const columns = state?.columns ?? [];
+  const visibleCount = columns.filter((c) => c.visible).length;
+  return [
+    ...columns.map((c) => ({
+      ...(withIds ? { id: `col-${c.id}` } : {}),
+      label: c.title,
+      type: 'checkbox' as const,
+      checked: c.visible,
+      enabled: !(c.visible && visibleCount === 1), // keep at least one column
+      click: () => send({ type: 'toggleColumn', column: c.id }),
+    })),
+    ...(columns.length ? [{ type: 'separator' as const }] : []),
+    { label: label('&Reset Columns'), click: () => send({ type: 'resetColumns' }) },
+  ];
+}
+
 export function buildMenu(ctx: MenuContext): Menu {
   const { send } = ctx;
   const settings = ctx.state?.settings ?? DEFAULT_SETTINGS;
-  const can = (key: keyof Omit<MenuState, 'settings'>) => ctx.state?.[key] ?? false;
+  const can = (key: keyof Omit<MenuState, 'settings' | 'columns'>) => ctx.state?.[key] ?? false;
 
   const recent: MenuItemConstructorOptions[] = ctx.prefs.recentFiles.length
     ? [
@@ -185,6 +203,7 @@ export function buildMenu(ctx: MenuContext): Menu {
           label: label('&Theme'),
           submenu: [themeItem('system', 'Use &System Setting'), themeItem('light', '&Light'), themeItem('dark', '&Dark')],
         },
+        { label: label('&Columns'), submenu: columnItems(ctx.state, send, true) },
         { type: 'separator' },
         { role: 'zoomIn' },
         { role: 'zoomOut' },
@@ -234,4 +253,11 @@ export function applyMenuState(menu: Menu | null, state: MenuState): void {
   set('autoAdvanceOnStop', { checked: state.settings.autoAdvanceOnStop });
   set('autoAdvanceOnEnd', { checked: state.settings.autoAdvanceOnEnd });
   for (const seconds of FADE_OPTIONS) set(`fade-${seconds}`, { checked: state.settings.stopFadeSeconds === seconds });
+  const visibleCount = state.columns.filter((c) => c.visible).length;
+  for (const c of state.columns) set(`col-${c.id}`, { checked: c.visible, enabled: !(c.visible && visibleCount === 1) });
+}
+
+/** True if the menu already has an item for every column (otherwise it must be rebuilt). */
+export function menuHasColumns(menu: Menu | null, state: MenuState): boolean {
+  return !!menu && state.columns.every((c) => menu.getMenuItemById(`col-${c.id}`));
 }

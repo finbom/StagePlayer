@@ -76,6 +76,17 @@ jobs:
           pattern: installers-*
           merge-multiple: true
           path: installers
+      # StagePlayer 0.3.0 only knows the old installer name (StagePlayer-Setup-<version>.exe).
+      # An identical copy under that name lets 0.3.0 update itself. Remove when 0.3.0 is no longer used.
+      - name: Copy of the Windows installer under the old name (for updates from 0.3.0)
+        working-directory: installers
+        run: |
+          for f in StagePlayer-*-Windows-Installer.exe; do
+            v="${f#StagePlayer-}"
+            v="${v%-Windows-Installer.exe}"
+            cp "$f" "StagePlayer-Setup-$v.exe"
+          done
+          ls -l
       - name: SHA256 checksums
         working-directory: installers
         run: sha256sum StagePlayer-* | tee SHA256SUMS.txt
@@ -94,6 +105,7 @@ jobs:
             | **StagePlayer-x.y.z-Windows-Portable.exe** | Windows: runs without installing, e.g. from a USB stick (slower to start) |
             | **StagePlayer-x.y.z-macOS-AppleSilicon.dmg** | macOS on Apple Silicon (M1 or newer) |
             | **SHA256SUMS.txt** | Checksums to verify the download |
+            | StagePlayer-Setup-x.y.z.exe | The same Windows installer under its old name, so StagePlayer 0.3.0 can update itself. You don't need to download it. |
 
             Show files (`.stageshow`) work on both Windows and macOS.
 

@@ -35,6 +35,9 @@ const api: StagePlayerApi = {
   },
   cancelUpdate: () => ipcRenderer.send('cancel-update'),
   closeCancelled: () => ipcRenderer.send('close-cancelled'),
+  getColumnLayout: () => ipcRenderer.invoke('get-column-layout'),
+  saveColumnLayout: (layout) => ipcRenderer.send('save-column-layout', layout),
+  popupColumnsMenu: () => ipcRenderer.send('popup-columns-menu'),
 };
 
 contextBridge.exposeInMainWorld('stagePlayer', api);
