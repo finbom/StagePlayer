@@ -23,6 +23,30 @@ the **Space** bar.
 The same show file works on both Windows and macOS. Copy the show folder between computers and
 carry on rehearsing.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/stageplayer-dark.png">
+  <img src="docs/images/stageplayer-light.png" alt="StagePlayer playing cue Q4 of a show, with the playlist of cues, cue texts and comments, and the details of the selected cue on the right">
+</picture>
+
+*Q4 is playing. When it ends, the next cue is selected, ready to start with Space.*
+
+## Features
+
+- **Big Play/Pause, Stop and Next buttons**, and the whole show runs from the keyboard:
+  **Space** plays the next cue, **Esc** stops.
+- **Auto-advance:** when a cue ends or is stopped, the next one is selected and ready.
+- **A cue, a cue text and a comment for every entry**, e.g. *Q12 · "After Anna: Who could that
+  be?" p. 9 · Fade under dialogue*.
+- **Big elapsed and remaining time**, and a progress bar you can click or drag; ← / → jump 5 s.
+- **Per-cue volume**, and an optional fade-out when stopping.
+- **Drag and drop** MP3 and WAV files or whole folders from Explorer or Finder; reorder by dragging.
+- **Show files that travel:** relative paths, Windows ↔ macOS, missing files found automatically or
+  relinked all at once.
+- **Package Show:** copy all audio into one folder, numbered in running order, with a cue sheet in
+  Excel or CSV.
+- **Check for Updates** from the menu, with a verified download.
+- **Undo/redo, crash recovery, light and dark mode**, and it keeps the computer awake during a show.
+
 ## Download and install
 
 Get the latest version from the [**Releases**](https://github.com/finbom/StagePlayer/releases/latest) page.
@@ -150,6 +174,8 @@ starts.
 **File › Package Show…** (Ctrl+Shift+P) copies all audio files of the show into one folder, for
 example on a USB stick, to hand over or to rehearse on another computer. Your original audio files
 and your show are never changed.
+
+<img src="docs/images/package-show.png" alt="The Package Show dialog with destination folder, options for show file, numbering and cue sheets, and a summary of what will be copied" width="720">
 
 Options:
 
