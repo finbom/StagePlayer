@@ -74,14 +74,23 @@ export async function checkForUpdates(fetchFn: Fetch, currentVersion: string, ap
 /** Which kind of StagePlayer is running decides which file to download. */
 export type UpdateKind = 'installer' | 'portable' | 'dmg';
 
+/**
+ * File names since 0.3.1: StagePlayer-<version>-Windows-Installer.exe, …-Windows-Portable.exe,
+ * …-macOS-AppleSilicon.dmg. The older names (StagePlayer-Setup-<version>.exe, …-Portable.exe,
+ * …-mac-arm64.dmg) are still recognised.
+ */
 export function pickAsset(assets: ReleaseAsset[], kind: UpdateKind): ReleaseAsset | null {
-  const pattern =
+  const patterns =
     kind === 'installer'
-      ? /^StagePlayer-Setup-.+\.exe$/i
+      ? [/^StagePlayer-.+-Windows-Installer\.exe$/i, /^StagePlayer-Setup-.+\.exe$/i]
       : kind === 'portable'
-        ? /^StagePlayer-.+-Portable\.exe$/i
-        : /^StagePlayer-.+-mac-arm64\.dmg$/i;
-  return assets.find((a) => pattern.test(a.name)) ?? null;
+        ? [/^StagePlayer-.+-Windows-Portable\.exe$/i, /^StagePlayer-.+-Portable\.exe$/i]
+        : [/^StagePlayer-.+-macOS-AppleSilicon\.dmg$/i, /^StagePlayer-.+-mac-arm64\.dmg$/i];
+  for (const pattern of patterns) {
+    const match = assets.find((a) => pattern.test(a.name));
+    if (match) return match;
+  }
+  return null;
 }
 
 /** The expected SHA256 of an asset: GitHub's own digest, or the release's SHA256SUMS.txt. */

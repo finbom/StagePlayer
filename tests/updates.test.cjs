@@ -71,6 +71,23 @@ test('reads the release and picks the right file for installer, portable and Mac
   assert.equal(u.pickAsset([], 'installer'), null);
 });
 
+test('new file names (0.3.1+) are preferred; old names still work', () => {
+  const asset = (name) => ({ name, url: '', size: 0, sha256: null });
+  const both = [
+    'StagePlayer-Setup-0.3.0.exe', 'StagePlayer-0.3.0-Portable.exe', 'StagePlayer-0.3.0-mac-arm64.dmg',
+    'StagePlayer-0.3.1-Windows-Installer.exe', 'StagePlayer-0.3.1-Windows-Portable.exe', 'StagePlayer-0.3.1-macOS-AppleSilicon.dmg',
+  ].map(asset);
+  assert.equal(u.pickAsset(both, 'installer').name, 'StagePlayer-0.3.1-Windows-Installer.exe');
+  assert.equal(u.pickAsset(both, 'portable').name, 'StagePlayer-0.3.1-Windows-Portable.exe');
+  assert.equal(u.pickAsset(both, 'dmg').name, 'StagePlayer-0.3.1-macOS-AppleSilicon.dmg');
+  const newOnly = both.slice(3);
+  assert.equal(u.pickAsset(newOnly, 'installer').name, 'StagePlayer-0.3.1-Windows-Installer.exe');
+  assert.equal(u.pickAsset(newOnly, 'portable').name, 'StagePlayer-0.3.1-Windows-Portable.exe');
+  // The installer must never be picked as the portable file or the other way round.
+  assert.equal(u.pickAsset([asset('StagePlayer-0.3.1-Windows-Portable.exe')], 'installer'), null);
+  assert.equal(u.pickAsset([asset('StagePlayer-0.3.1-Windows-Installer.exe')], 'portable'), null);
+});
+
 test('checksum comes from GitHub, or from SHA256SUMS.txt when GitHub has none', async () => {
   const r = await u.checkForUpdates(fetch, '0.3.0', `${base}/latest`);
   assert.equal(await u.expectedSha256(fetch, u.pickAsset(r.assets, 'installer'), r.assets, '0.3.0'), sha(installer));

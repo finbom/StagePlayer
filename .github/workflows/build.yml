@@ -22,13 +22,13 @@ jobs:
             dist: dist:win
             app: release/win-unpacked/StagePlayer.exe
             files: |
-              release/StagePlayer-Setup-*.exe
-              release/StagePlayer-*-Portable.exe
+              release/StagePlayer-*-Windows-Installer.exe
+              release/StagePlayer-*-Windows-Portable.exe
           - os: macos-latest # Apple Silicon (arm64)
             dist: dist:mac
             app: release/mac-arm64/StagePlayer.app/Contents/MacOS/StagePlayer
             files: |
-              release/StagePlayer-*-mac-arm64.dmg
+              release/StagePlayer-*-macOS-AppleSilicon.dmg
     runs-on: ${{ matrix.os }}
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false' # no certificates yet; the Mac app is ad-hoc signed
@@ -90,9 +90,9 @@ jobs:
 
             | File | For |
             | --- | --- |
-            | **StagePlayer-Setup-x.y.z.exe** | Windows: installer (no administrator rights needed) |
-            | **StagePlayer-x.y.z-Portable.exe** | Windows: runs without installing, e.g. from a USB stick |
-            | **StagePlayer-x.y.z-mac-arm64.dmg** | macOS on Apple Silicon (M1 or newer) |
+            | **StagePlayer-x.y.z-Windows-Installer.exe** | Windows: installer (no administrator rights needed). Recommended: starts fastest and updates from the menu |
+            | **StagePlayer-x.y.z-Windows-Portable.exe** | Windows: runs without installing, e.g. from a USB stick (slower to start) |
+            | **StagePlayer-x.y.z-macOS-AppleSilicon.dmg** | macOS on Apple Silicon (M1 or newer) |
             | **SHA256SUMS.txt** | Checksums to verify the download |
 
             Show files (`.stageshow`) work on both Windows and macOS.

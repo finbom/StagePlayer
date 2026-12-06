@@ -53,9 +53,9 @@ Get the latest version from the [**Releases**](https://github.com/finbom/StagePl
 
 | File | For |
 | --- | --- |
-| `StagePlayer-Setup-x.y.z.exe` | Windows: installer (no administrator rights needed) |
-| `StagePlayer-x.y.z-Portable.exe` | Windows: runs without installing, e.g. from a USB stick |
-| `StagePlayer-x.y.z-mac-arm64.dmg` | macOS on Apple Silicon (M1 or newer) |
+| `StagePlayer-x.y.z-Windows-Installer.exe` | Windows: installer (no administrator rights needed). **Recommended**: starts fastest and updates from the menu |
+| `StagePlayer-x.y.z-Windows-Portable.exe` | Windows: runs without installing, e.g. from a USB stick (slower to start) |
+| `StagePlayer-x.y.z-macOS-AppleSilicon.dmg` | macOS on Apple Silicon (M1 or newer) |
 | `SHA256SUMS.txt` | Checksums to [verify the download](#verify-the-download-optional) |
 
 > **Why do I get a warning?** StagePlayer is free, open-source software and its files are not (yet)
@@ -65,7 +65,7 @@ Get the latest version from the [**Releases**](https://github.com/finbom/StagePl
 
 ### Windows
 
-1. Download `StagePlayer-Setup-x.y.z.exe` (or the portable version) and double-click it.
+1. Download `StagePlayer-x.y.z-Windows-Installer.exe` (or the portable version) and double-click it.
 2. A blue window says **"Windows protected your PC"**.
 3. Click **More info** (the small link under the text).
 4. Click **Run anyway**.
@@ -82,7 +82,7 @@ the computer.
 macOS on Apple Silicon only runs signed apps. The StagePlayer app is ad-hoc signed (signed, but not
 by a developer registered with Apple), so macOS asks you to confirm it once.
 
-1. Open `StagePlayer-x.y.z-mac-arm64.dmg` and drag **StagePlayer** to **Applications**.
+1. Open `StagePlayer-x.y.z-macOS-AppleSilicon.dmg` and drag **StagePlayer** to **Applications**.
 2. Open **StagePlayer** from Applications. macOS says **"StagePlayer" Not Opened** (Apple could not
    verify it). Click **Done**. Do *not* click Move to Trash.
 3. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to the message
@@ -104,13 +104,13 @@ download matches, the file is exactly the one that GitHub Actions built from thi
 Windows (PowerShell):
 
 ```powershell
-Get-FileHash "$env:USERPROFILE\Downloads\StagePlayer-Setup-0.2.0.exe" -Algorithm SHA256
+Get-FileHash "$env:USERPROFILE\Downloads\StagePlayer-0.3.1-Windows-Installer.exe" -Algorithm SHA256
 ```
 
 macOS (Terminal):
 
 ```sh
-shasum -a 256 ~/Downloads/StagePlayer-0.2.0-mac-arm64.dmg
+shasum -a 256 ~/Downloads/StagePlayer-0.3.1-macOS-AppleSilicon.dmg
 ```
 
 Compare the result with the line for that file in `SHA256SUMS.txt` (upper or lower case does not

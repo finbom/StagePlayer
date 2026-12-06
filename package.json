@@ -1,7 +1,7 @@
 {
   "name": "stageplayer",
   "productName": "StagePlayer",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A simple music and sound player for musical theatre rehearsals.",
   "main": "dist/main/main.js",
   "private": true,
@@ -43,7 +43,7 @@
       ],
       "identity": "-",
       "hardenedRuntime": false,
-      "artifactName": "${productName}-${version}-mac-arm64.${ext}"
+      "artifactName": "${productName}-${version}-macOS-AppleSilicon.${ext}"
     },
     "dmg": {
       "title": "${productName} ${version}"
@@ -71,10 +71,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "${productName}-${version}-Windows-Installer.${ext}"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-Portable.${ext}"
+      "artifactName": "${productName}-${version}-Windows-Portable.${ext}"
     }
   },
   "devDependencies": {
