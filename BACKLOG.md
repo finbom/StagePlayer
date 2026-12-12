@@ -18,6 +18,10 @@ Roughly ordered by expected value for rehearsals within each section.
 
 ## Playback
 
+- **More live control** (after the volume block and Duck in 0.5.0): "Save level to cue" (store the
+  live level as the cue's own volume), a Fade Out key, presenter-clicker mode (PageDown = play
+  next), a MIDI controller fader, and a level meter.
+
 - **Back / forward 5 s buttons** in the transport (the ← / → keys already do this).
 - **Now / Next display** — show "Next up" in large text next to what is playing.
 - **Trim start / end per entry** — skip silence at the start or end of a file.

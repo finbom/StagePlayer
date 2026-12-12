@@ -307,6 +307,137 @@ button {
   color: var(--text-muted);
 }
 
+/* ---------------------------------------------------------------- Live volume */
+
+.level {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 150px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.level-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.level-value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.level input[type='range'] {
+  width: 100%;
+  margin: 2px 0;
+  accent-color: var(--accent-strong);
+  cursor: pointer;
+}
+
+.duck-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.duck-btn:hover {
+  filter: brightness(0.97);
+}
+
+.duck-btn .hint {
+  padding: 0 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Turned down (not 100 %): the number turns amber so it is noticed. */
+.level.is-down .level-value {
+  color: var(--pause);
+}
+
+/* Ducked: the whole block lights up. */
+.level.is-ducked {
+  border-color: var(--pause);
+  background: color-mix(in srgb, var(--pause) 18%, var(--surface));
+}
+
+.level.is-ducked input[type='range'] {
+  accent-color: var(--pause);
+}
+
+.level.is-ducked .duck-btn {
+  border-color: transparent;
+  background: var(--pause);
+  color: #fff;
+}
+
+.level.is-ducked .duck-btn .hint {
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
+}
+
+.level-flash {
+  position: fixed;
+  top: 34%;
+  left: 50%;
+  z-index: 20;
+  padding: 18px 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.25s;
+}
+
+.level-flash.fading {
+  opacity: 0;
+}
+
+.level-flash.ducked {
+  border-color: var(--pause);
+  color: var(--pause);
+}
+
+@media (max-width: 1100px) {
+  .level {
+    width: 118px;
+    padding: 6px 8px;
+  }
+
+  .level-value {
+    font-size: 22px;
+  }
+}
+
 /* ---------------------------------------------------------------- Workspace */
 
 .workspace {

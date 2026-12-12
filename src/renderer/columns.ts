@@ -12,15 +12,16 @@ interface ColumnDef {
   className: string;
 }
 
+// Default widths: the default columns fit beside the details panel in a 1280 px wide window.
 export const COLUMNS: Record<ColumnId, ColumnDef> = {
-  num: { title: '#', width: 44, className: 'c-num' },
-  cue: { title: 'Cue', width: 80, className: 'c-cue' },
-  file: { title: 'File', width: 250, className: 'c-file' },
-  cueText: { title: 'Cue text', width: 320, className: 'c-cuetext' },
-  comment: { title: 'Comment', width: 230, className: 'c-comment' },
-  length: { title: 'Length', width: 76, className: 'c-len' },
-  volume: { title: 'Volume', width: 84, className: 'c-vol' },
-  folder: { title: 'Folder', width: 300, className: 'c-folder' },
+  num: { title: '#', width: 40, className: 'c-num' },
+  cue: { title: 'Cue', width: 64, className: 'c-cue' },
+  file: { title: 'File', width: 220, className: 'c-file' },
+  cueText: { title: 'Cue text', width: 280, className: 'c-cuetext' },
+  comment: { title: 'Comment', width: 200, className: 'c-comment' },
+  length: { title: 'Length', width: 64, className: 'c-len' },
+  volume: { title: 'Volume', width: 76, className: 'c-vol' },
+  folder: { title: 'Folder', width: 280, className: 'c-folder' },
 };
 
 const ALL = Object.keys(COLUMNS) as ColumnId[];

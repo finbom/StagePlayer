@@ -2,6 +2,7 @@ import type { Entry, LoadedShow, MenuCommand, MenuState, ShowSettings, ShowState
 import { api } from './api.js';
 import { AudioLibrary, Player } from './audio.js';
 import { COLUMNS, createColumns, type ColumnId } from './columns.js';
+import { createLiveVolume } from './liveVolume.js';
 import { createPackageDialog } from './packageDialog.js';
 import { $, dbToGain, debounce, fileName, formatBytes, formatClock, formatDb, formatDuration, isTextField } from './util.js';
 
@@ -83,6 +84,7 @@ const dStatus = $('#detail-status');
 const dLocate = $<HTMLButtonElement>('#detail-locate');
 
 const columns = createColumns(tableEl, $('#list-header'), () => refresh(), api.saveColumnLayout, api.popupColumnsMenu);
+const liveVolume = createLiveVolume(player, $('.transport'));
 
 const statusCount = $('#status-count');
 const statusFile = $('#status-file');
@@ -535,6 +537,7 @@ async function go(): Promise<void> {
     const buffer = await library.get(entry.path);
     if (token !== goToken) return;
     nowPlaying = { cueNumber: entry.cueNumber, name: fileName(entry.path), cueText: entry.cueText };
+    liveVolume.onNewCue();
     player.play(entry.id, buffer, dbToGain(entry.volumeDb), 0);
     schedulePrefetch();
   } catch (err) {
@@ -591,6 +594,7 @@ async function seekTo(seconds: number): Promise<void> {
     const buffer = await library.get(entry.path);
     if (player.entryId || selectedId !== entry.id) return; // something else happened meanwhile
     nowPlaying = { cueNumber: entry.cueNumber, name: fileName(entry.path), cueText: entry.cueText };
+    liveVolume.onNewCue();
     player.cue(entry.id, buffer, dbToGain(entry.volumeDb), seconds);
   } catch (err) {
     reportAudioError(entry, err);
@@ -766,6 +770,7 @@ function handleMenuCommand(command: MenuCommand): void {
     case 'setStopFade': return updateSettings({ stopFadeSeconds: command.value });
     case 'toggleColumn': return columns.toggle(command.column);
     case 'resetColumns': return columns.reset();
+    case 'duck': return liveVolume.toggleDuck();
   }
 }
 
@@ -781,6 +786,10 @@ function handleKeyDown(e: KeyboardEvent): void {
     return; // typing goes to the field
   }
   if (e.ctrlKey || e.altKey || e.metaKey) return; // handled by the menu
+  if (liveVolume.handleKey(e)) {
+    e.preventDefault(); // number keys / D, only if switched on in Playback › Volume Control
+    return;
+  }
   const onSlider = target instanceof HTMLInputElement && target.type === 'range';
 
   switch (e.key) {
@@ -1072,6 +1081,8 @@ function adaptToPlatform(): void {
 async function init(): Promise<void> {
   adaptToPlatform();
   columns.load(await api.getColumnLayout());
+  liveVolume.updateSettings(await api.getVolumeSettings());
+  api.onVolumeSettings((settings) => liveVolume.updateSettings(settings));
   bindEvents();
   bindUpdateDialog();
   applyLoaded((await api.getStartupShow()) ?? emptyShow());

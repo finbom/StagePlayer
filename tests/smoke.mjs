@@ -139,9 +139,31 @@ try {
   s = await waitFor((s) => s.selected === 'Q2' && s.state === 'Ready', 6000);
   soft(s.selected === 'Q2' && s.state === 'Ready', 'entry plays to the end and auto-advances (needs a sound device)');
 
+  // Live volume: always visible; the Duck button works without enabling any key options.
+  const level = () => evaluate(`({ value: document.querySelector('#level-value').textContent, ducked: document.querySelector('#level').classList.contains('is-ducked') })`);
+  check((await level()).value === '100 %', 'volume block shows 100 %');
+  await evaluate(`document.querySelector('#btn-duck').click()`);
+  await sleep(200);
+  let lv = await level();
+  check(lv.value === '30 %' && lv.ducked, 'Duck lowers to 30 % and lights up');
+  await shot('3-ducked');
+  await evaluate(`document.querySelector('#btn-duck').click()`);
+  await sleep(200);
+  lv = await level();
+  check(lv.value === '100 %' && !lv.ducked, 'Duck again restores 100 %');
+  await evaluate(`document.querySelector('#btn-duck').click()`);
+  await key('ArrowUp', 'ArrowUp', 38); // select another cue and start it
+  await key(' ', 'Space', 32);
+  await sleep(600);
+  lv = await level();
+  check(lv.value === '100 %' && !lv.ducked, 'a new cue starts at 100 % again');
+  check(!(await ui()).overflow, 'layout still fits with the volume block');
+  await key('Escape', 'Escape', 27);
+  await key('Escape', 'Escape', 27);
+
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
   await sleep(300);
-  await shot('3-dark');
+  await shot('4-dark');
 
   check(errors.length === 0, `no errors in the app${errors.length ? ': ' + errors.join(' | ') : ''}`);
   ws.close();

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import type { MenuCommand, PackageProgress, StagePlayerApi, UpdateProgress } from '../shared/types';
+import type { MenuCommand, PackageProgress, StagePlayerApi, UpdateProgress, VolumeSettings } from '../shared/types';
 
 // The only bridge between the UI and the operating system. Keep it small and explicit.
 const api: StagePlayerApi = {
@@ -38,6 +38,10 @@ const api: StagePlayerApi = {
   getColumnLayout: () => ipcRenderer.invoke('get-column-layout'),
   saveColumnLayout: (layout) => ipcRenderer.send('save-column-layout', layout),
   popupColumnsMenu: () => ipcRenderer.send('popup-columns-menu'),
+  getVolumeSettings: () => ipcRenderer.invoke('get-volume-settings'),
+  onVolumeSettings: (callback) => {
+    ipcRenderer.on('volume-settings', (_event, settings: VolumeSettings) => callback(settings));
+  },
 };
 
 contextBridge.exposeInMainWorld('stagePlayer', api);

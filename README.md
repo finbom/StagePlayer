@@ -39,6 +39,8 @@ carry on rehearsing.
   be?" p. 9 Â· Fade under dialogue*.
 - **Big elapsed and remaining time**, and a progress bar you can click or drag; â† / â†’ jump 5 s.
 - **Per-cue volume**, and an optional fade-out when stopping.
+- **Live volume and Duck:** turn the music down under dialogue and back up, with a click, the
+  D key, number keys or the mouse wheel, without reaching for the mixing desk.
 - **Drag and drop** MP3 and WAV files or whole folders from Explorer or Finder; reorder by dragging.
 - **Your own columns:** choose which columns to show, drag to move them and to change their width.
 - **Show files that travel:** relative paths, Windows â†” macOS, missing files found automatically or
@@ -105,13 +107,13 @@ download matches, the file is exactly the one that GitHub Actions built from thi
 Windows (PowerShell):
 
 ```powershell
-Get-FileHash "$env:USERPROFILE\Downloads\StagePlayer-0.4.0-Windows-Installer.exe" -Algorithm SHA256
+Get-FileHash "$env:USERPROFILE\Downloads\StagePlayer-0.5.0-.exe" -Algorithm SHA256
 ```
 
 macOS (Terminal):
 
 ```sh
-shasum -a 256 ~/Downloads/StagePlayer-0.4.0-macOS-AppleSilicon.dmg
+shasum -a 256 ~/Downloads/StagePlayer-0.5.0-.dmg
 ```
 
 Compare the result with the line for that file in `SHA256SUMS.txt` (upper or lower case does not
@@ -140,6 +142,37 @@ another entry yourself, StagePlayer leaves your selection alone.
 
 Starting a new entry while another is playing stops the old one, using the same Stop Fade Time
 (cut by default).
+
+## Volume during a scene
+
+The **Volume** block at the top right is a fader for whatever is playing, on top of each cue's own
+volume. Use it to bring music down under dialogue and back up again, for example when you are not
+sitting at the mixing desk.
+
+<img src="docs/images/volume-ducked.png" alt="The playback area with the volume block lit up in amber: Volume 30 %, Ducked" width="900">
+
+- **Drag the slider** to set the volume. The number turns amber when the volume is below 100 %.
+- **Duck** fades the music down to the duck level (30 % unless you change it) and the block lights
+  up in amber. Click again to fade back up.
+- When a **new cue starts**, the volume goes back to 100 % (can be switched off).
+
+Extra ways to control it, all **off** until you switch them on in **Playback › Volume Control**:
+
+| Option | What it does |
+| --- | --- |
+| **Number keys 1–0** | 1 = 10 %, 2 = 20 % … 9 = 90 %, 0 = 100 % |
+| **Mouse wheel over the top area** | Up / down 5 % per notch. Over the playlist the wheel still scrolls. |
+| **D key** | Duck / unduck, same as the button |
+
+In the same menu:
+
+- **Duck Level:** 10–50 %.
+- **Volume Fade Time:** how quickly number keys, the mouse wheel and Duck change the volume,
+  from instant to 2 seconds. A short fade (0.5 s) sounds like a fader being pulled, not a cut.
+- **Back to 100 % When a New Cue Starts.**
+
+The percentages follow the ear: 50 % sounds about half as loud, and 10 % is quiet but not silent.
+A large "Volume 50 %" message confirms each change from a key or the wheel.
 
 ## Building the playlist
 

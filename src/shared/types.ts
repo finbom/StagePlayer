@@ -105,6 +105,22 @@ export interface UpdateProgress {
   total: number;
 }
 
+/** Live volume control (Playback › Volume Control). Saved in the app settings. */
+export interface VolumeSettings {
+  /** Keys 1–9 set 10–90 %, 0 sets 100 %. */
+  numberKeys: boolean;
+  /** Mouse wheel over the playback area changes the volume. */
+  mouseWheel: boolean;
+  /** The D key ducks the volume down to duckLevel and back up. */
+  duckKey: boolean;
+  /** 0.1–0.5: the level the volume fades down to when ducking. */
+  duckLevel: number;
+  /** Fade time in seconds for number keys, mouse wheel and duck. */
+  fadeSeconds: number;
+  /** Return to 100 % when a new cue starts. */
+  resetOnNewCue: boolean;
+}
+
 /** Playlist columns: order, hidden ones and widths in pixels. Saved in the app settings. */
 export interface ColumnLayout {
   order: string[];
@@ -150,6 +166,7 @@ export type MenuCommand =
     }
   | { type: 'openRecent'; path: string }
   | { type: 'toggleColumn'; column: string }
+  | { type: 'duck' }
   | { type: 'resetColumns' }
   | { type: 'setAutoAdvanceOnStop' | 'setAutoAdvanceOnEnd'; value: boolean }
   | { type: 'setStopFade'; value: number };
@@ -196,4 +213,6 @@ export interface StagePlayerApi {
   saveColumnLayout(layout: ColumnLayout): void;
   /** Shows the column list as a context menu (right-click on the playlist header). */
   popupColumnsMenu(): void;
+  getVolumeSettings(): Promise<VolumeSettings>;
+  onVolumeSettings(callback: (settings: VolumeSettings) => void): void;
 }

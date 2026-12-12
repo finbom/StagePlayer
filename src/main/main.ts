@@ -415,6 +415,11 @@ function rebuildMenu(): void {
       showShortcuts,
       showAbout,
       checkUpdates: () => void checkUpdates(),
+      setVolume: (patch) => {
+        prefs.volume = { ...prefs.volume, ...patch };
+        savePrefs(prefs);
+        win?.webContents.send('volume-settings', prefs.volume);
+      },
     }),
   );
 }
@@ -657,6 +662,11 @@ function showShortcuts(): void {
       isMac ? '⌘Z / ⇧⌘Z  —  Undo / Redo' : 'Ctrl+Z / Ctrl+Y  —  Undo / Redo',
       isMac ? '⌘N / ⌘O / ⌘S  —  New / Open / Save' : 'Ctrl+N / Ctrl+O / Ctrl+S  —  New / Open / Save',
       isMac ? '⌘+ / ⌘−  —  Zoom in / out' : 'Ctrl+Plus / Ctrl+Minus  —  Zoom in / out',
+      '',
+      'Volume (switch on in Playback › Volume Control):',
+      '1 … 9, 0  —  Volume 10 … 90 %, 100 %',
+      'D  —  Duck the volume down / back up',
+      'Mouse wheel over the top area  —  Volume up / down',
     ].join('\n'),
   });
 }
@@ -731,6 +741,7 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('get-column-layout', () => prefs.columns);
+  ipcMain.handle('get-volume-settings', () => prefs.volume);
   ipcMain.on('save-column-layout', (_e, layout: ColumnLayout) => {
     prefs.columns = layout;
     savePrefs(prefs);

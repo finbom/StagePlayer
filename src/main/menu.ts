@@ -1,6 +1,6 @@
 import { app, Menu, type MenuItemConstructorOptions } from 'electron';
-import type { MenuCommand, MenuState } from '../shared/types';
-import type { Prefs, ThemeSetting } from './prefs';
+import type { MenuCommand, MenuState, VolumeSettings } from '../shared/types';
+import { DUCK_LEVELS, VOLUME_FADES, type Prefs, type ThemeSetting } from './prefs';
 import { DEFAULT_SETTINGS } from './showFile';
 
 export const FADE_OPTIONS = [0, 0.5, 1, 2, 3, 5];
@@ -18,6 +18,7 @@ export interface MenuContext {
   showShortcuts(): void;
   showAbout(): void;
   checkUpdates(): void;
+  setVolume(patch: Partial<VolumeSettings>): void;
 }
 
 /** Windows menus use "&" for keyboard mnemonics; macOS menus have none. */
@@ -162,6 +163,57 @@ export function buildMenu(ctx: MenuContext): Menu {
         { type: 'separator' },
         { label: label('&Back 5 Seconds'), ...shown('Left'), click: () => send({ type: 'seekBack' }) },
         { label: label('&Forward 5 Seconds'), ...shown('Right'), click: () => send({ type: 'seekForward' }) },
+        { type: 'separator' },
+        { label: label('&Duck / Unduck Volume'), ...shown('D'), click: () => send({ type: 'duck' }) },
+        {
+          label: label('&Volume Control'),
+          submenu: [
+            {
+              label: label('&Number Keys 1–0 Set Volume (10–100 %)'),
+              type: 'checkbox',
+              checked: ctx.prefs.volume.numberKeys,
+              click: (item) => ctx.setVolume({ numberKeys: item.checked }),
+            },
+            {
+              label: label('&Mouse Wheel Over the Top Area Changes Volume'),
+              type: 'checkbox',
+              checked: ctx.prefs.volume.mouseWheel,
+              click: (item) => ctx.setVolume({ mouseWheel: item.checked }),
+            },
+            {
+              label: label('&D Key Ducks the Volume (Down / Up)'),
+              type: 'checkbox',
+              checked: ctx.prefs.volume.duckKey,
+              click: (item) => ctx.setVolume({ duckKey: item.checked }),
+            },
+            { type: 'separator' },
+            {
+              label: label('Duck &Level'),
+              submenu: DUCK_LEVELS.map((level) => ({
+                label: `${Math.round(level * 100)} %`,
+                type: 'radio' as const,
+                checked: ctx.prefs.volume.duckLevel === level,
+                click: () => ctx.setVolume({ duckLevel: level }),
+              })),
+            },
+            {
+              label: label('Volume &Fade Time'),
+              submenu: VOLUME_FADES.map((seconds) => ({
+                label: seconds === 0 ? 'Instant' : `${seconds} Second${seconds === 1 ? '' : 's'}`,
+                type: 'radio' as const,
+                checked: ctx.prefs.volume.fadeSeconds === seconds,
+                click: () => ctx.setVolume({ fadeSeconds: seconds }),
+              })),
+            },
+            { type: 'separator' },
+            {
+              label: label('&Back to 100 % When a New Cue Starts'),
+              type: 'checkbox',
+              checked: ctx.prefs.volume.resetOnNewCue,
+              click: (item) => ctx.setVolume({ resetOnNewCue: item.checked }),
+            },
+          ],
+        },
         { type: 'separator' },
         {
           id: 'autoAdvanceOnStop',

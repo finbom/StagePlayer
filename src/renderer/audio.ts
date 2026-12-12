@@ -101,6 +101,8 @@ interface Voice {
  */
 export class Player {
   readonly ctx = new AudioContext({ latencyHint: 'interactive' });
+  /** Live volume (the "fader"): every voice passes through it, on top of the cue's own volume. */
+  private readonly master = this.ctx.createGain();
   state: PlayState = 'stopped';
   entryId: string | null = null;
   onEnded: (entryId: string) => void = () => {};
@@ -112,6 +114,23 @@ export class Player {
   private gain = 1;
   private offset = 0;
   private startedAt = 0;
+
+  constructor() {
+    this.master.connect(this.ctx.destination);
+  }
+
+  /**
+   * Sets the live volume, 0–1, fading over `fadeSeconds`. The level is squared, so it follows the
+   * ear: 50 % sounds about half as loud (−12 dB), 10 % is quiet (−40 dB) but not silent.
+   */
+  setLiveLevel(level: number, fadeSeconds: number): void {
+    const target = Math.max(0, Math.min(1, level)) ** 2;
+    const now = this.ctx.currentTime;
+    const gain = this.master.gain;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(target, now + Math.max(0.02, fadeSeconds)); // never a click
+  }
 
   get duration(): number {
     return this.buffer?.duration ?? 0;
@@ -206,7 +225,7 @@ export class Player {
     envelope.gain.linearRampToValueAtTime(1, now + 0.01); // avoid a click
     const volume = this.ctx.createGain();
     volume.gain.value = this.gain;
-    source.connect(envelope).connect(volume).connect(this.ctx.destination);
+    source.connect(envelope).connect(volume).connect(this.master);
 
     const voice: Voice = { source, envelope, volume };
     source.onended = () => {

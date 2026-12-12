@@ -49,7 +49,19 @@
           <span id="time-remaining">−0:00.0</span>
         </div>
       </div>
+
+      <!-- Live volume: always visible. Keys, mouse wheel and duck key are options in Playback › Volume Control. -->
+      <div id="level" class="level" title="Live volume, on top of each cue's own volume">
+        <div class="level-label">Volume</div>
+        <div id="level-value" class="level-value">100 %</div>
+        <input type="range" id="level-slider" min="0" max="100" step="5" value="100" tabindex="-1" aria-label="Volume" />
+        <button id="btn-duck" class="duck-btn" title="Duck the volume down / back up (D, if switched on in Playback › Volume Control)">
+          <span id="btn-duck-label">Duck</span><span class="hint">D</span>
+        </button>
+      </div>
     </header>
+
+    <div id="level-flash" class="level-flash" aria-live="polite" hidden></div>
 
     <main class="workspace">
       <!-- Playlist -->
