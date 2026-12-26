@@ -38,6 +38,7 @@ const api: StagePlayerApi = {
   getColumnLayout: () => ipcRenderer.invoke('get-column-layout'),
   saveColumnLayout: (layout) => ipcRenderer.send('save-column-layout', layout),
   popupColumnsMenu: () => ipcRenderer.send('popup-columns-menu'),
+  renameAudioFile: (oldPath, newName) => ipcRenderer.invoke('rename-audio-file', oldPath, newName),
   getVolumeSettings: () => ipcRenderer.invoke('get-volume-settings'),
   onVolumeSettings: (callback) => {
     ipcRenderer.on('volume-settings', (_event, settings: VolumeSettings) => callback(settings));

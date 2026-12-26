@@ -29,6 +29,7 @@ import type {
 } from '../shared/types';
 import { applyMenuState, buildMenu, columnItems, menuHasColumns } from './menu';
 import { planPackage, runPackage } from './packageShow';
+import { renameAudioFile } from './renameFile';
 import {
   checkForUpdates,
   downloadVerified,
@@ -742,6 +743,7 @@ function registerIpc(): void {
 
   ipcMain.handle('get-column-layout', () => prefs.columns);
   ipcMain.handle('get-volume-settings', () => prefs.volume);
+  ipcMain.handle('rename-audio-file', (_e, oldPath: string, newName: string) => renameAudioFile(oldPath, newName));
   ipcMain.on('save-column-layout', (_e, layout: ColumnLayout) => {
     prefs.columns = layout;
     savePrefs(prefs);

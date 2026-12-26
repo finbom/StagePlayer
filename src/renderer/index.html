@@ -121,7 +121,7 @@
             <textarea id="detail-comment" rows="5" placeholder="Free notes"></textarea>
           </div>
           <div class="field">
-            <label for="detail-volume">Volume</label>
+            <label for="detail-volume">Cue volume</label>
             <div class="volume-row">
               <input type="range" id="detail-volume" min="-30" max="6" step="0.5" />
               <span id="detail-volume-value" class="volume-value">0 dB</span>
@@ -130,7 +130,22 @@
           </div>
           <div class="field">
             <label>File</label>
-            <div id="detail-file" class="file-name"></div>
+            <div id="rename-view" class="file-row">
+              <div id="detail-file" class="file-name"></div>
+              <button id="detail-rename" class="btn small" title="Rename the audio file on disk">Rename…</button>
+            </div>
+            <div id="rename-edit" class="rename-edit" hidden>
+              <div class="rename-row">
+                <input type="text" id="rename-input" spellcheck="false" aria-label="New file name" />
+                <span id="rename-ext" class="rename-ext"></span>
+              </div>
+              <div class="rename-actions">
+                <button id="rename-save" class="btn primary small">Rename</button>
+                <button id="rename-cancel" class="btn small">Cancel</button>
+              </div>
+              <div id="rename-error" class="file-status" hidden></div>
+              <div class="file-info">Renames the file on disk. Other shows that use this file will then need Locate File….</div>
+            </div>
             <div id="detail-path" class="file-info"></div>
             <div id="detail-length" class="file-info"></div>
             <div id="detail-status" class="file-status" hidden></div>
@@ -143,6 +158,7 @@
     <footer class="statusbar">
       <span id="status-count"></span>
       <span id="status-file" class="status-file"></span>
+      <span id="status-dirty" class="status-dirty" title="Save the show (Ctrl+S) to keep your changes" hidden>● Unsaved changes</span>
       <span class="spacer"></span>
       <button id="status-autostop" title="Toggle (also in the Playback menu)"></button>
       <button id="status-autoend" title="Toggle (also in the Playback menu)"></button>

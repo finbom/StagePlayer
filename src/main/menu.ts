@@ -140,6 +140,7 @@ export function buildMenu(ctx: MenuContext): Menu {
           enabled: can('hasSelection'),
           click: () => send({ type: 'edit' }),
         },
+        { id: 'rename', label: label('Re&name Audio File…'), enabled: can('hasSelection'), click: () => send({ type: 'rename' }) },
         { id: 'duplicate', label: label('&Duplicate Entry'), accelerator: 'CmdOrCtrl+D', enabled: can('hasSelection'), click: () => send({ type: 'duplicate' }) },
         {
           id: 'remove',
@@ -298,6 +299,7 @@ export function applyMenuState(menu: Menu | null, state: MenuState): void {
   set('undo', { enabled: state.canUndo });
   set('redo', { enabled: state.canRedo });
   set('edit', { enabled: state.hasSelection });
+  set('rename', { enabled: state.hasSelection });
   set('duplicate', { enabled: state.hasSelection });
   set('remove', { enabled: state.hasSelection });
   set('moveUp', { enabled: state.canMoveUp });

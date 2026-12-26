@@ -8,7 +8,7 @@
 // Checks that need a working sound device (playing to the end) only warn, because CI machines
 // often have no audio output.
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -160,6 +160,20 @@ try {
   check(!(await ui()).overflow, 'layout still fits with the volume block');
   await key('Escape', 'Escape', 27);
   await key('Escape', 'Escape', 27);
+
+  // Rename an audio file on disk from the details panel (Q2 = 02 Doorbell.wav).
+  await evaluate(`document.querySelectorAll('.row')[1].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))`);
+  await sleep(200);
+  await evaluate(`document.querySelector('#detail-rename').click()`);
+  await sleep(100);
+  check(await evaluate(`!document.querySelector('#rename-edit').hidden && document.querySelector('#rename-input').value === '02 Doorbell'`), 'Rename shows the name without the extension');
+  await evaluate(`document.querySelector('#rename-input').value = '02 Doorbell (new)'`);
+  await key('Enter', 'Enter', 13);
+  await sleep(500);
+  const renamed = existsSync(join(dir, 'audio', '02 Doorbell (new).wav')) && !existsSync(join(dir, 'audio', '02 Doorbell.wav'));
+  check(renamed, 'the file is renamed on disk');
+  check(await evaluate(`document.querySelectorAll('.row')[1].querySelector('.c-file').textContent.startsWith('02 Doorbell (new).wav')`), 'the playlist shows the new name');
+  check(await evaluate(`!document.querySelector('#status-dirty').hidden`), 'the show is marked as unsaved');
 
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
   await sleep(300);

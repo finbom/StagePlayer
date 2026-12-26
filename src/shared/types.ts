@@ -153,6 +153,7 @@ export type MenuCommand =
         | 'undo'
         | 'redo'
         | 'edit'
+        | 'rename'
         | 'remove'
         | 'duplicate'
         | 'moveUp'
@@ -213,6 +214,8 @@ export interface StagePlayerApi {
   saveColumnLayout(layout: ColumnLayout): void;
   /** Shows the column list as a context menu (right-click on the playlist header). */
   popupColumnsMenu(): void;
+  /** Renames an audio file on disk; the extension and folder stay the same. */
+  renameAudioFile(oldPath: string, newName: string): Promise<{ newPath?: string; error?: string }>;
   getVolumeSettings(): Promise<VolumeSettings>;
   onVolumeSettings(callback: (settings: VolumeSettings) => void): void;
 }

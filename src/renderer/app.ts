@@ -82,6 +82,13 @@ const dPath = $('#detail-path');
 const dLength = $('#detail-length');
 const dStatus = $('#detail-status');
 const dLocate = $<HTMLButtonElement>('#detail-locate');
+const dRename = $<HTMLButtonElement>('#detail-rename');
+const renameView = $('#rename-view');
+const renameEdit = $('#rename-edit');
+const renameInput = $<HTMLInputElement>('#rename-input');
+const renameExt = $('#rename-ext');
+const renameError = $('#rename-error');
+const statusDirty = $('#status-dirty');
 
 const columns = createColumns(tableEl, $('#list-header'), () => refresh(), api.saveColumnLayout, api.popupColumnsMenu);
 const liveVolume = createLiveVolume(player, $('.transport'));
@@ -226,6 +233,7 @@ function renderDetails(): void {
   dStatus.hidden = !error;
   dStatus.textContent = error ?? '';
   dLocate.hidden = !error;
+  dRename.disabled = missing.has(entry.path);
 }
 
 function renderStatusBar(): void {
@@ -236,6 +244,7 @@ function renderStatusBar(): void {
     ? `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} · total ${allKnown ? '' : '≥ '}${formatDuration(total)}`
     : 'No entries';
   statusFile.textContent = filePath ?? 'Not saved yet';
+  statusDirty.hidden = !isDirty();
   statusAutoStop.textContent = `Auto-advance on stop: ${settings.autoAdvanceOnStop ? 'On' : 'Off'}`;
   statusAutoStop.classList.toggle('on', settings.autoAdvanceOnStop);
   statusAutoEnd.textContent = `Auto-advance on end: ${settings.autoAdvanceOnEnd ? 'On' : 'Off'}`;
@@ -707,6 +716,91 @@ async function locateSelected(): Promise<void> {
   schedulePrefetch();
 }
 
+// ---------------------------------------------------------------------------
+// Rename an audio file on disk
+// ---------------------------------------------------------------------------
+
+let renaming: { entryId: string; oldPath: string } | null = null;
+let renameBusy = false;
+
+function startRename(): void {
+  const entry = selectedEntry();
+  if (!entry) return;
+  if (missing.has(entry.path)) {
+    toast('This file cannot be found. Use Locate File… first.', 'error');
+    return;
+  }
+  const name = fileName(entry.path);
+  const dot = name.lastIndexOf('.');
+  renaming = { entryId: entry.id, oldPath: entry.path };
+  renameInput.value = dot > 0 ? name.slice(0, dot) : name;
+  renameExt.textContent = dot > 0 ? name.slice(dot) : '';
+  renameError.hidden = true;
+  renameView.hidden = true;
+  renameEdit.hidden = false;
+  renameInput.focus();
+  renameInput.select();
+}
+
+function endRename(): void {
+  renaming = null;
+  renameEdit.hidden = true;
+  renameView.hidden = false;
+  renameError.hidden = true;
+}
+
+/** Points every entry, and the undo history, at the renamed file. */
+function applyRename(oldPath: string, newPath: string): void {
+  const swap = (json: string) => {
+    const list = JSON.parse(json) as Entry[];
+    let changed = false;
+    for (const e of list) {
+      if (e.path === oldPath) {
+        e.path = newPath;
+        changed = true;
+      }
+    }
+    return changed ? JSON.stringify(list) : json;
+  };
+  for (const e of entries) if (e.path === oldPath) e.path = newPath;
+  // The rename has already happened on disk, so undo must never bring the old name back.
+  undoStack.splice(0, undoStack.length, ...undoStack.map(swap));
+  redoStack.splice(0, redoStack.length, ...redoStack.map(swap));
+  lastCommitted = swap(lastCommitted);
+  const duration = library.durations.get(oldPath);
+  if (duration !== undefined) library.durations.set(newPath, duration);
+  missing.delete(newPath);
+  if (nowPlaying && player.entryId && entryById(player.entryId)?.path === newPath) nowPlaying.name = fileName(newPath);
+  refresh(); // the show now differs from the saved file, so it is marked unsaved
+}
+
+async function commitRename(): Promise<void> {
+  if (!renaming || renameBusy) return;
+  const { oldPath } = renaming;
+  const newName = renameInput.value + renameExt.textContent;
+  if (newName === fileName(oldPath)) {
+    endRename();
+    return;
+  }
+  renameBusy = true;
+  const result = await api.renameAudioFile(oldPath, newName);
+  renameBusy = false;
+  if (result.error || !result.newPath) {
+    renameError.textContent = result.error ?? 'The file could not be renamed.';
+    renameError.hidden = false;
+    renameInput.focus();
+    return;
+  }
+  endRename();
+  applyRename(oldPath, result.newPath);
+  const uses = entries.filter((e) => e.path === result.newPath).length;
+  toast(
+    `Renamed to "${fileName(result.newPath)}"${uses > 1 ? ` (used by ${uses} entries)` : ''}. Save the show to keep the new name.`,
+    'ok',
+  );
+  rowsEl.focus();
+}
+
 /** Re-check which files exist (e.g. after a USB drive was plugged back in). */
 async function recheckMissing(): Promise<void> {
   const paths = [...new Set(entries.map((e) => e.path))];
@@ -755,6 +849,7 @@ function handleMenuCommand(command: MenuCommand): void {
       else redo();
       return;
     case 'edit': return editSelected();
+    case 'rename': return startRename();
     case 'remove': return removeSelected();
     case 'duplicate': return duplicateSelected();
     case 'moveUp': return moveSelected(-1);
@@ -1000,6 +1095,26 @@ function bindEvents(): void {
     if (player.entryId === entry.id) player.setGain(1);
   });
   dLocate.addEventListener('click', () => void locateSelected());
+
+  // Rename: Enter saves, Esc (or clicking elsewhere) cancels.
+  dRename.addEventListener('click', startRename);
+  renameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void commitRename();
+    }
+  });
+  renameInput.addEventListener('blur', () => {
+    if (!renameBusy) endRename();
+  });
+  for (const button of [$('#rename-save'), $('#rename-cancel')]) {
+    button.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the name field
+  }
+  $('#rename-save').addEventListener('click', () => void commitRename());
+  $('#rename-cancel').addEventListener('click', () => {
+    endRename();
+    rowsEl.focus();
+  });
 
   // Progress bar: click or drag to seek.
   progress.addEventListener('pointerdown', (e) => {

@@ -93,6 +93,8 @@ interface Voice {
   source: AudioBufferSourceNode;
   envelope: GainNode; // fades
   volume: GainNode; // per-entry volume
+  /** While fading out: the live volume frozen at the moment of release. */
+  frozen?: GainNode;
 }
 
 /**
@@ -252,6 +254,13 @@ export class Player {
     this.voice = null;
     const now = this.ctx.currentTime;
     const fade = Math.max(0.01, fadeSeconds);
+    // Freeze the live volume for this voice: a later change (e.g. back to 100 % for the next cue
+    // while this one is ducked) must not make the fading sound jump up.
+    const frozen = this.ctx.createGain();
+    frozen.gain.value = this.master.gain.value;
+    voice.volume.disconnect();
+    voice.volume.connect(frozen).connect(this.ctx.destination);
+    voice.frozen = frozen;
     const g = voice.envelope.gain;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
@@ -277,6 +286,7 @@ export class Player {
     voice.source.disconnect();
     voice.envelope.disconnect();
     voice.volume.disconnect();
+    voice.frozen?.disconnect();
   }
 
   private setState(state: PlayState): void {

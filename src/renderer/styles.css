@@ -832,6 +832,51 @@ body.col-moving * {
   word-break: break-all;
 }
 
+.file-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.file-row .btn {
+  flex: none;
+}
+
+.rename-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rename-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rename-row input {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.rename-ext {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.rename-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.status-dirty {
+  flex: none;
+  color: var(--pause);
+  font-weight: 600;
+}
+
 .file-info {
   color: var(--text-muted);
   font-size: 12px;

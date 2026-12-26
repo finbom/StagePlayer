@@ -180,7 +180,14 @@ A large "Volume 50 %" message confirms each change from a key or the wheel.
   be inserted. Use **File â€º Import Audio Filesâ€¦** (Ctrl+I) as an alternative.
 - Reorder by dragging rows, with **Move Up / Move Down** on the toolbar, or with **Ctrl+â†‘ / Ctrl+â†“**.
 - Each entry has a **Cue** (e.g. Q12), **Cue text** (when to play it, e.g. a line from the script), a
-  free **Comment** and a **Volume** adjustment.
+  free **Comment** and a **Cue volume** adjustment.
+- **Rename an audio file** without leaving StagePlayer: select the entry and click **Rename…** next to
+  the file name in the panel on the right (or **Edit › Rename Audio File…**). Type the new name and
+  press **Enter** (Esc cancels); the extension stays the same. The file is renamed on disk, every
+  entry that uses it is updated, and the show is marked **Unsaved changes**: save it to keep the new
+  name. If the file cannot be renamed (no permission, in use by another program, the name is taken),
+  StagePlayer says why and nothing changes. Other shows that use the same file will need
+  **Locate File…** afterwards.
 - **Columns:** right-click the column headings (or use **View â€º Columns**) to show or hide columns:
   #, Cue, File, Cue text, Comment, Length, Volume and Folder. Drag a heading to move the column, and
   drag the edge between two headings to change the width (double-click the edge to reset it).
